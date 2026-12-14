@@ -22,7 +22,7 @@ const copy = {
     practice:{
       live:[
         'Самостоятельно готовлю и провожу многокамерные прямые эфиры, вебинары, презентации, квизы и интерактивные программы.',
-        'В видеостудии Teplica работал над трансляциями для Bnovo, Avito Tech, Яндекс Пэй, Газпрома, Газпромбанка и Т-Банка.',
+        {brands:'В студии Teplica работал над трансляциями для этих компаний'},
         'В vMix создаю проекты с нуля, настраиваю сцены, пресеты, источники видеосигнала, титры, графику и подключения удалённых участников. Во время эфира переключаю камеры, контролирую звук, запись и выдачу сигнала, координирую работу команды.',
         'Работаю с Blackmagic ATEM, Zoom и протоколами HDMI, NDI, SRT и RTMP. Имею базовый опыт работы с OBS Studio и Resolume.',
         'На собственном YouTube-канале записываю обучающие видео по работе в vMix.'
@@ -59,7 +59,7 @@ const copy = {
     practice:{
       live:[
         'I plan and run multi-camera live broadcasts, webinars, presentations, quizzes and interactive shows independently.',
-        'At Teplica Studio, I worked on broadcasts for Bnovo, Avito Tech, Yandex Pay, Gazprom, Gazprombank and T-Bank.',
+        {brands:'At Teplica Studio, I worked on broadcasts for these companies'},
         'I build vMix projects from scratch, setting up scenes, presets, video inputs, titles, graphics and remote guest connections. During the broadcast, I switch cameras, monitor audio, recording and the outgoing feed, and coordinate the crew.',
         'I work with Blackmagic ATEM switchers, Zoom, HDMI, NDI, SRT and RTMP. I also have basic experience with OBS Studio and Resolume.',
         'I publish vMix tutorials on my YouTube channel.'
@@ -96,7 +96,7 @@ const copy = {
     practice:{
       live:[
         'Samostalno pripremam i realizujem prenose uživo sa više kamera, vebinare, prezentacije, kvizove i interaktivne programe.',
-        'U studiju Teplica radio sam na prenosima za kompanije Bnovo, Avito Tech, Yandex Pay, Gazprom, Gazprombank i T-Bank.',
+        {brands:'U studiju Teplica radio sam na prenosima za ove kompanije'},
         'U programu vMix pravim projekte od početka, podešavam scene, presete, izvore video-signala, potpise i grafiku i povezujem učesnike koji se uključuju na daljinu. Tokom prenosa biram kadrove sa različitih kamera, pratim zvuk, snimanje i izlazni signal i koordiniram rad ekipe.',
         'Radim sa video-mikserima Blackmagic ATEM i aplikacijom Zoom, a koristim i HDMI, NDI, SRT i RTMP. Imam osnovno iskustvo u radu sa programima OBS Studio i Resolume.',
         'Na svom YouTube kanalu objavljujem video-uputstva za rad u programu vMix.'
@@ -269,6 +269,24 @@ tabs.forEach((tab,i)=>{
 })
 selectExperience(0)
 
+function broadcastBrands(caption){
+  const figure=document.createElement('figure')
+  figure.className='broadcast-brands'
+  const title=document.createElement('figcaption')
+  title.textContent=caption
+  const list=document.createElement('ul')
+  const names=language==='ru'
+    ? ['Bnovo','Avito Tech','Яндекс Пэй','Газпром','Газпромбанк','Т-Банк']
+    : ['Bnovo','Avito Tech','Yandex Pay','Gazprom','Gazprombank','T-Bank']
+  names.forEach(name=>{
+    const item=document.createElement('li')
+    item.textContent=name
+    list.append(item)
+  })
+  figure.append(title,list)
+  return figure
+}
+
 function renderExperience(){
   const tools={
     live:'vMix / Blackmagic ATEM / Zoom / OBS Studio / Resolume / NDI / SRT / RTMP',
@@ -282,6 +300,7 @@ function renderExperience(){
     summary.className='tools'
     summary.append(label,tools[key])
     $('#exp-'+key).replaceChildren(...paragraphs.map(text=>{
+      if(text.brands)return broadcastBrands(text.brands)
       const p=document.createElement('p')
       p.textContent=text
       return p
