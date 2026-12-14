@@ -180,7 +180,6 @@ function render(){
   all('#lang button').forEach(el=>el.setAttribute('aria-pressed',el.lang.startsWith(language)))
   $('#signature').textContent=t.first+' '+t.last
   $('[data-behind]').alt=t.behind
-  filmGallery()
   feature()
   $('#filters').replaceChildren(...categories.map(key=>{
     const el=document.createElement('button')
@@ -199,6 +198,7 @@ function render(){
     return el
   }))
   gallery()
+  filmGallery()
 }
 // Only replay an entrance after scrolling above the element and coming down again.
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -217,7 +217,7 @@ window.addEventListener('scroll',()=>{
 const reveal=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting,boundingClientRect} of entries){
     if(!isIntersecting){
-      if(activeCard&&target.contains(activeCard))stopPreview()
+      if(preview&&target.contains(preview.card))stopPreview()
       if(goingUp||boundingClientRect.bottom<=0)target.classList.remove('arrived')
     }else if(!goingUp||target.classList.contains('fresh')){
       target.classList.add('arrived')
@@ -244,54 +244,89 @@ const covers=new IntersectionObserver(entries=>{
     covers.unobserve(target)
   }
 },{rootMargin:'480px 0px'})
-const previewAllowed=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)')
-let activeCard,previewDelay,previewVideo
+const mousePreview=matchMedia('(hover:hover) and (pointer:fine)')
+const holdDelay=120, movementLimit=10
+let preview,heldCard
 function stopPreview(){
-  clearTimeout(previewDelay)
-  activeCard=null
-  if(!previewVideo)return
-  const v=previewVideo
-  previewVideo=null
-  v.onloadeddata=v.onerror=null
+  if(!preview)return
+  const {timer,video:v}=preview
+  preview=null
+  clearTimeout(timer)
+  if(!v)return
+  v.onplaying=v.onerror=null
   v.pause()
   v.remove()
   v.removeAttribute('src')
   v.load()
 }
+// A compatibility click can arrive after pointerup and lostpointercapture.
+// A new press always starts clean, even if the browser never sent that click.
+document.addEventListener('pointerdown',e=>{
+  heldCard=null
+  if(preview?.touch||e.pointerType==='touch')stopPreview()
+},true)
 function bindPreview(card,src){
-  card.onpointerenter=e=>{if(e.pointerType==='mouse')startPreview(card,src)}
-  card.onpointerleave=()=>{if(activeCard===card)stopPreview()}
+  const box=card.querySelector('.picture')||card
+  card.onpointerenter=e=>{if(e.pointerType==='mouse')startPreview(card,box,src)}
+  card.onpointerleave=e=>{
+    if(e.pointerType==='mouse'&&preview?.card===card&&!preview.touch)stopPreview()
+  }
+  box.onpointerdown=e=>{
+    if(e.pointerType==='touch'&&e.isPrimary)
+      startPreview(card,box,src,{id:e.pointerId,x:e.clientX,y:e.clientY})
+  }
+  // Implicit capture keeps sending moves to the original target outside the image.
+  box.onpointermove=e=>{
+    const touch=preview?.touch
+    if(!touch||touch.id!==e.pointerId)return
+    const {clientX:x,clientY:y}=e
+    const rect=box.getBoundingClientRect()
+    if(Math.hypot(x-touch.x,y-touch.y)>movementLimit||
+       x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)stopPreview()
+  }
+  box.onpointerup=box.onpointercancel=box.onlostpointercapture=e=>{
+    if(preview?.touch?.id===e.pointerId)stopPreview()
+  }
+  card.addEventListener('click',e=>{
+    if(heldCard!==card||!e.detail)return
+    heldCard=null
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  },true)
 }
-function startPreview(card,src){
-  if(!src||!previewAllowed.matches||navigator.connection?.saveData||dialog.open)return
+function startPreview(card,box,src,touch){
+  if(dialog.open)return
+  if(!touch&&!mousePreview.matches)return
   stopPreview()
-  activeCard=card
-  previewDelay=setTimeout(()=>{
-    const create=()=>{
-    if(activeCard!==card)return
-    if(!card.matches(':hover')||!card.isConnected)return stopPreview()
-    const v=previewVideo=document.createElement('video')
-    v.preload='auto'
-    v.muted=true
-    v.playsInline=true
-    v.disablePictureInPicture=true
-    v.setAttribute('aria-hidden','true')
-    // Keep the original WebP in view until frame zero is decoded.
-    v.onloadeddata=()=>{
-      if(previewVideo!==v)return
-      v.classList.add('playing')
-      v.play().catch(()=>{if(previewVideo===v)stopPreview()})
+  const session=preview={card,touch}
+  session.timer=setTimeout(async()=>{
+    if(preview!==session)return
+    if(touch)heldCard=card
+    if(!src||reducedMotion.matches||navigator.connection?.saveData)return stopPreview()
+    try{
+      // The held preview itself tests availability. A quick tap needs no preview request.
+      const ok=touch||videoBase===null||await window.portfolioVideoServerAvailable()
+      if(preview!==session)return
+      if(!ok||!card.isConnected||(!touch&&!card.matches(':hover')))return stopPreview()
+      const v=session.video=document.createElement('video')
+      v.defaultMuted=v.muted=true
+      v.playsInline=true
+      v.loop=!!touch
+      v.disablePictureInPicture=true
+      v.setAttribute('aria-hidden','true')
+      v.onerror=()=>{if(preview===session)stopPreview()}
+      v.onplaying=()=>{if(preview===session)v.classList.add('playing')}
+      v.src=src
+      box.append(v)
+      await v.play()
+    }catch{
+      if(preview===session)stopPreview()
     }
-    v.onerror=stopPreview
-    v.src=src
-    const box=card.querySelector('.picture')||card
-    box.append(v)
-    }
-    if(videoBase!==null)window.portfolioVideoServerAvailable?.().then(ok=>ok?create():stopPreview())
-    else create()
-  },100)
+  },touch?holdDelay:100)
 }
-previewAllowed.addEventListener('change',stopPreview)
+mousePreview.addEventListener('change',()=>{if(!preview?.touch)stopPreview()})
+reducedMotion.addEventListener('change',stopPreview)
+window.addEventListener('scroll',()=>{if(preview?.touch)stopPreview()},{passive:true})
 document.addEventListener('visibilitychange',stopPreview)
 window.addEventListener('blur',stopPreview)
 function card(p){
@@ -351,5 +386,7 @@ dialog.onclose=()=>{
   opener=null
 }
 render()
+// Only now does native lazy loading see the full height of the gallery.
+for(const img of all('img[data-src]'))img.src=img.dataset.src
 for(const el of all('.intro,.feature,.section-top,.film-heading,#cinema-frame,.painting,.about-copy,.contact-line'))
   enter(el)

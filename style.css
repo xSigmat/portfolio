@@ -37,6 +37,8 @@ header a,#lang button,footer a{transition:opacity .2s,color .2s;min-height:40px;
 h1{font-size:7.7vw;line-height:1.04;letter-spacing:-.04em;font-weight:520}
 .byline{font-size:clamp(15px,1.43vw,32px);line-height:1.38;letter-spacing:-.021em}
 .byline p:first-child{font-weight:560}
+.intro h1{min-height:1lh}
+.byline p:empty{min-height:1lh}
 .byline p:nth-child(2){color:#cccac4;font-size:.94em}
 .location{margin-top:.58em;font-size:.81em;color:var(--dim);letter-spacing:0}
 /* The height of two landscape stills and the gap equals one central still. */
@@ -65,6 +67,7 @@ button:focus-visible{scroll-margin-block:55px}
 #grid{display:grid;grid-template-columns:minmax(0,1fr);gap:38px 1.7vw}
 .card{display:block;text-align:left;min-width:0;align-self:start;width:100%}
 .picture{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:var(--surface)}
+.picture,.shot{-webkit-touch-callout:none;-webkit-user-select:none}
 .picture img,.picture video,.shot video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .picture video,.shot video{pointer-events:none;opacity:0}
 video.playing{opacity:1}
@@ -113,6 +116,7 @@ video.playing{opacity:1}
 @keyframes rise{from{opacity:.28;transform:translateY(12px)}to{opacity:1;transform:none}}
 
 @media(min-width:681px){
+  .feature:empty::before{content:"";grid-area:1/2/3/3;aspect-ratio:16/9;width:100%}
   #grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:clamp(40px,3.5vw,88px)}
 }
 @media(min-width:681px) and (max-width:1199px){

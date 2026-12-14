@@ -343,7 +343,7 @@ function createPlayer(project,lang,format){
     clearInterval(poll)
     if(video){
       video.onclick=video.onplay=video.onplaying=video.onwaiting=video.onpause=null
-      video.ontimeupdate=video.onvolumechange=video.onloadedmetadata=video.onerror=null
+      video.ontimeupdate=video.onvolumechange=video.onloadedmetadata=video.onerror=video.onprogress=null
       video.pause()
       video.removeAttribute('src')
       video.load()
@@ -415,12 +415,24 @@ function createPlayer(project,lang,format){
       elem('.start').onclick=v.onclick=()=>toggle.click()
       v.onplay=()=>{screen.classList.add('started');update()}
       function waitForMedia(delay){
-        clearTimeout(loadTimer)
+        if(loadTimer!==null)return
+        const started=performance.now()
+        let progress=started
+        v.onprogress=()=>{progress=performance.now()}
         loadTimer=setTimeout(()=>{
           if(v!==video||key!==version)return
           status(waitingMedia,true)
-          loadTimer=setTimeout(()=>{
+          loadTimer=setTimeout(function checkTransfer(){
             if(v!==video||key!==version)return
+            // Multi-megabyte MP4 indexes can still be arriving before loadedmetadata.
+            const nowMs=performance.now()
+            const remaining=Math.min(progress+15000,started+60000)-nowMs
+            if(remaining>0){
+              loadTimer=setTimeout(checkTransfer,remaining)
+              return
+            }
+            loadTimer=null
+            v.onprogress=null
             if(hybridBase!==null){
               last=now()
               clear()
@@ -433,7 +445,9 @@ function createPlayer(project,lang,format){
         },delay)
       }
       function mediaReady(){
+        v.onprogress=null
         clearTimeout(loadTimer)
+        loadTimer=null
         elem('.retry').hidden=true
         if(elem('.status').dataset.loading)status()
       }
@@ -450,6 +464,7 @@ function createPlayer(project,lang,format){
       }
       v.onerror=()=>{
         if(v!==video||key!==version)return
+        v.onprogress=null
         clearTimeout(loadTimer);loadTimer=null
         healthAt=0
         if(hybridBase!==null)canRecover=false
