@@ -13,9 +13,34 @@ const copy = {
     skip:'К работам',behind:'Запись беседы в Teplica Studio. Вокруг стола стоят камеры и студийный свет.',first:'Матвей',last:'Бусыгин',job:'Режиссёр прямых трансляций',skills:'Видеооператор | монтажёр',
     works:'Работы',about:'Обо мне',contact:'Контакты',location:'Белград, Сербия',selected:'Работы',watch:'Смотреть фильм',filmName:'Гибернация',
     category:'Фильтр по категориям',all:'Все',live:'Трансляции',camera:'Съёмка',edit:'Монтаж',motion:'Моушн',film:'Кино',learn:'Обучение',
-    bio:'С сентября 2024 по октябрь 2026 года я работал в Teplica Studio в Санкт-Петербурге. За это время провёл больше 2\u00a0000\u00a0часов на студийных съёмках и в прямом эфире.',
-    tools:'Режиссирую многокамерные эфиры в vMix. Снимаю подкасты и интервью, выставляю свет и настраиваю звук. Монтирую в Premiere Pro, делаю графику в After Effects.',
-    filmBio:'На своём YouTube-канале объясняю, как работать в vMix. Вне студии снимаю авторское кино.',
+    bio:'Работаю в видеопроизводстве с 2019 года. В 2024 году окончил Санкт-Петербургский государственный институт кино и телевидения (СПбГИКиТ) по направлению «Радиотехника», профиль «Аудиовизуальная техника».',
+    studioBio:'С сентября 2024 по октябрь 2026 года работал оператором и режиссёром прямых трансляций в видеостудии Teplica в Санкт-Петербурге. За это время набралось более 2000 часов студийных съёмок и прямых эфиров.',
+    currentBio:'Сейчас живу в Белграде. Занимаюсь видеопроизводством и авторским кино, рассматриваю постоянную и проектную работу.',
+    hours:'часов студийной практики',years:'года работы в Teplica Studio',
+    experience:'Мой опыт',broadcasts:'Прямые трансляции',keyTools:'Ключевые инструменты',keyAreas:'Ключевые направления',
+    areas:'Многокамерная съёмка / Операторская работа / Постановка света / Запись звука / Кинопроизводство',
+    practice:{
+      live:[
+        'Самостоятельно готовлю и провожу многокамерные прямые эфиры, вебинары, презентации, квизы и интерактивные программы.',
+        'В видеостудии Teplica работал над трансляциями для Bnovo, Avito Tech, Яндекс Пэй, Газпрома, Газпромбанка и Т-Банка.',
+        'В vMix создаю проекты с нуля, настраиваю сцены, пресеты, источники видеосигнала, титры, графику и подключения удалённых участников. Во время эфира переключаю камеры, контролирую звук, запись и выдачу сигнала, координирую работу команды.',
+        'Работаю с Blackmagic ATEM, Zoom и протоколами HDMI, NDI, SRT и RTMP. Имею базовый опыт работы с OBS Studio и Resolume.',
+        'На собственном YouTube-канале записываю обучающие видео по работе в vMix.'
+      ],
+      camera:[
+        'Снимаю многокамерные подкасты, интервью, образовательные, рекламные и коммерческие проекты.',
+        'Самостоятельно подготавливаю съёмочную площадку, настраиваю камеры, выстраиваю композицию кадра, работаю с экспозицией, освещением и записью звука.',
+        'Во время обучения в институте участвовал в создании студенческих фильмов. Работал оператором-постановщиком, ассистентом режиссёра, гафером, осветителем и звукорежиссёром.',
+        'Также снял собственный дебютный короткометражный фильм «Гибернация» в качестве режиссёра и монтажёра.'
+      ],
+      edit:[
+        'Занимаюсь коммерческим видеомонтажом с 2019 года. Больше всего опыта в монтаже длинных роликов для YouTube. Также работаю с подкастами, интервью, вертикальными видео, образовательными материалами и короткометражным кино.',
+        'Могу работать по готовому сценарию или самостоятельно выстраивать повествование из отснятого материала.',
+        'В Adobe Premiere Pro занимаюсь драматургическим и многокамерным монтажом, цветокоррекцией, обработкой звука, саунд-дизайном и созданием субтитров.',
+        'В Adobe After Effects создаю моушн-графику, анимацию, титры и инфографику с нуля. Работаю с маскингом, ротоскопингом, трекингом и кеингом.',
+        'Также использую генерацию изображений и видео с помощью AI.'
+      ]
+    },
     available:'Открыт к постоянной работе и отдельным проектам.',
     up:'Наверх',prev:'Предыдущий проект',next:'Следующий проект',close:'Закрыть',full:'Полное видео',play:'Смотреть'
   },
@@ -25,9 +50,34 @@ const copy = {
     skip:'Skip to work',behind:'Recording a conversation at Teplica Studio with cameras and lights around the table.',first:'Matvei',last:'Busygin',job:'Live broadcast director',skills:'Camera operator | Video editor',
     works:'Work',about:'About me',contact:'Contact',location:'Belgrade, Serbia',selected:'Work',watch:'Watch the film',filmName:'Hibernation',
     category:'Filter by category',all:'All',live:'Live broadcasts',camera:'Camera work',edit:'Editing',motion:'Motion graphics',film:'Film',learn:'Tutorials',
-    bio:'From September 2024 to October 2026, I worked at Teplica Studio in Saint Petersburg, logging over 2,000 hours on studio shoots and live broadcasts.',
-    tools:'I direct multi-camera broadcasts in vMix, shoot podcasts and interviews, and handle lighting and sound. I edit in Premiere Pro and create motion graphics in After Effects.',
-    filmBio:'I teach vMix on my YouTube channel and direct independent films outside the studio.',
+    bio:'I’ve worked in video production since 2019. In 2024, I graduated from the Saint Petersburg State Institute of Film and Television with a degree in Radio Engineering, specialising in audiovisual technology.',
+    studioBio:'From September 2024 to October 2026, I worked as a camera operator and live broadcast director at Teplica Studio in Saint Petersburg. I spent over 2,000 hours on studio shoots and live broadcasts.',
+    currentBio:'I’m now based in Belgrade, where I work in video production and make independent films. I’m open to both full-time roles and freelance projects.',
+    hours:'hours in the studio',years:'years at Teplica Studio',
+    experience:'My experience',broadcasts:'Live broadcasts',keyTools:'Key tools',keyAreas:'Areas of expertise',
+    areas:'Multi-camera production / Camera operation / Lighting / Sound recording / Filmmaking',
+    practice:{
+      live:[
+        'I plan and run multi-camera live broadcasts, webinars, presentations, quizzes and interactive shows independently.',
+        'At Teplica Studio, I worked on broadcasts for Bnovo, Avito Tech, Yandex Pay, Gazprom, Gazprombank and T-Bank.',
+        'I build vMix projects from scratch, setting up scenes, presets, video inputs, titles, graphics and remote guest connections. During the broadcast, I switch cameras, monitor audio, recording and the outgoing feed, and coordinate the crew.',
+        'I work with Blackmagic ATEM switchers, Zoom, HDMI, NDI, SRT and RTMP. I also have basic experience with OBS Studio and Resolume.',
+        'I publish vMix tutorials on my YouTube channel.'
+      ],
+      camera:[
+        'I shoot multi-camera podcasts, interviews, educational videos, ads and other commercial projects.',
+        'I handle the entire setup myself, from preparing the set and configuring cameras to framing shots, setting exposure, lighting the scene and recording sound.',
+        'At film school, I worked on student films as a director of photography, assistant director, gaffer, lighting technician and sound recordist.',
+        'I also directed and edited my debut short film, Hibernation.'
+      ],
+      edit:[
+        'I’ve been editing commercial video since 2019. Most of my experience is in long-form YouTube videos. I also edit podcasts, interviews, vertical videos, educational content and short films.',
+        'I can follow a script or develop the story myself from the footage.',
+        'I use Adobe Premiere Pro for narrative and multi-camera editing, colour correction, audio processing, sound design and subtitling.',
+        'In Adobe After Effects, I create motion graphics, animations, titles and infographics from scratch. I also work with masking, rotoscoping, tracking and keying.',
+        'I use AI to generate images and video.'
+      ]
+    },
     available:'Available for full-time roles and freelance projects.',
     up:'Back to top',prev:'Previous project',next:'Next project',close:'Close',full:'Full video',play:'Watch'
   },
@@ -37,9 +87,34 @@ const copy = {
     skip:'Pređi na radove',behind:'Snimanje razgovora u studiju Teplica. Oko stola su kamere i rasveta.',first:'Matvej',last:'Busigin',job:'Reditelj prenosa uživo',skills:'Snimatelj | Montažer',
     works:'Radovi',about:'O meni',contact:'Kontakt',location:'Beograd, Srbija',selected:'Radovi',watch:'Pogledaj film',filmName:'Hibernacija',
     category:'Filtriraj po kategoriji',all:'Sve',live:'Prenosi uživo',camera:'Snimanje',edit:'Montaža',motion:'Animirana grafika',film:'Film',learn:'Edukacija',
-    bio:'Od septembra 2024. do oktobra 2026. radio sam u studiju Teplica u Sankt Peterburgu. Za to vreme sam proveo više od 2.000 sati na studijskim snimanjima i prenosima uživo.',
-    tools:'Režiram prenose sa više kamera u programu vMix. Snimam podkaste i intervjue, postavljam rasvetu i podešavam zvuk. Montiram u programu Premiere Pro, a animiranu grafiku radim u programu After Effects.',
-    filmBio:'Na svom YouTube kanalu objašnjavam kako se koristi vMix. Van studija se bavim autorskim filmom.',
+    bio:'Video produkcijom se bavim od 2019. godine. Diplomirao sam 2024. na Državnom institutu za film i televiziju u Sankt Peterburgu, na smeru Radiotehnika, usmerenje Audiovizuelna tehnika.',
+    studioBio:'Od septembra 2024. do oktobra 2026. radio sam kao snimatelj i reditelj prenosa uživo u studiju Teplica u Sankt Peterburgu. Za to vreme proveo sam više od 2.000 sati na studijskim snimanjima i prenosima uživo.',
+    currentBio:'Sada živim u Beogradu. Bavim se video produkcijom i autorskim filmom. Otvoren sam za stalni posao i angažmane na projektima.',
+    hours:'sati rada u studiju',years:'godine u studiju Teplica',
+    experience:'Moje iskustvo',broadcasts:'Prenosi uživo',keyTools:'Glavni alati',keyAreas:'Oblasti rada',
+    areas:'Snimanje sa više kamera / Snimateljski rad / Postavka rasvete / Snimanje zvuka / Filmska produkcija',
+    practice:{
+      live:[
+        'Samostalno pripremam i realizujem prenose uživo sa više kamera, vebinare, prezentacije, kvizove i interaktivne programe.',
+        'U studiju Teplica radio sam na prenosima za kompanije Bnovo, Avito Tech, Yandex Pay, Gazprom, Gazprombank i T-Bank.',
+        'U programu vMix pravim projekte od početka, podešavam scene, presete, izvore video-signala, potpise i grafiku i povezujem učesnike koji se uključuju na daljinu. Tokom prenosa biram kadrove sa različitih kamera, pratim zvuk, snimanje i izlazni signal i koordiniram rad ekipe.',
+        'Radim sa video-mikserima Blackmagic ATEM i aplikacijom Zoom, a koristim i HDMI, NDI, SRT i RTMP. Imam osnovno iskustvo u radu sa programima OBS Studio i Resolume.',
+        'Na svom YouTube kanalu objavljujem video-uputstva za rad u programu vMix.'
+      ],
+      camera:[
+        'Snimam podkaste sa više kamera, intervjue, obrazovne sadržaje, reklame i druge komercijalne projekte.',
+        'Samostalno pripremam set, podešavam kamere, biram kompoziciju kadra, podešavam ekspoziciju, postavljam rasvetu i snimam zvuk.',
+        'Tokom studija radio sam na studentskim filmovima kao direktor fotografije, asistent režije, šef rasvete, rasvetljivač i snimatelj zvuka.',
+        'Režirao sam i montirao svoj debitantski kratki film „Hibernacija“.'
+      ],
+      edit:[
+        'Montažom komercijalnih video-sadržaja bavim se od 2019. godine. Najviše iskustva imam u montaži dužih videa za YouTube. Montiram i podkaste, intervjue, vertikalne video-formate, obrazovne materijale i kratke filmove.',
+        'Mogu da radim po gotovom scenariju ili da samostalno oblikujem priču na osnovu snimljenog materijala.',
+        'U programu Adobe Premiere Pro radim na dramaturgiji priče, montiram snimke sa više kamera, korigujem boje, obrađujem i dizajniram zvuk i izrađujem titlove.',
+        'U programu Adobe After Effects od početka izrađujem animiranu grafiku, animacije, natpise i infografike. Koristim maske, rotoskopiju, praćenje pokreta i izdvajanje objekata iz pozadine pomoću boje.',
+        'Koristim i AI za generisanje slika i videa.'
+      ]
+    },
     available:'Otvoren sam za stalni posao i angažovanje na projektima.',
     up:'Na vrh',prev:'Prethodni projekat',next:'Sledeći projekat',close:'Zatvori',full:'Ceo video',play:'Pogledaj'
   }
@@ -172,6 +247,48 @@ function filmGallery(){
   }))
 }
 
+const tabs=all('.tabs [role=tab]')
+const panels=all('.panels [role=tabpanel]')
+function selectExperience(active){
+  tabs.forEach((tab,i)=>{
+    tab.setAttribute('aria-selected',i===active)
+    tab.tabIndex=i===active?0:-1
+    panels[i].setAttribute('aria-hidden',i!==active)
+  })
+}
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>selectExperience(i)
+  tab.onkeydown=event=>{
+    const n=tabs.length
+    const next={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[event.key]
+    if(next===undefined)return
+    event.preventDefault()
+    selectExperience(next)
+    tabs[next].focus()
+  }
+})
+selectExperience(0)
+
+function renderExperience(){
+  const tools={
+    live:'vMix / Blackmagic ATEM / Zoom / OBS Studio / Resolume / NDI / SRT / RTMP',
+    camera:t.areas,
+    edit:'Adobe Premiere Pro / After Effects / Photoshop / Audition / AI'
+  }
+  for(const [key,paragraphs] of Object.entries(t.practice)){
+    const label=document.createElement('span')
+    label.textContent=key==='camera'?t.keyAreas:t.keyTools
+    const summary=document.createElement('p')
+    summary.className='tools'
+    summary.append(label,tools[key])
+    $('#exp-'+key).replaceChildren(...paragraphs.map(text=>{
+      const p=document.createElement('p')
+      p.textContent=text
+      return p
+    }),summary)
+  }
+}
+
 function render(){
   t=copy[language]
   document.documentElement.lang=language==='sr'?'sr-Latn':language
@@ -182,6 +299,7 @@ function render(){
   all('#lang button').forEach(el=>el.setAttribute('aria-pressed',el.lang.startsWith(language)))
   $('#signature').textContent=t.first+' '+t.last
   $('[data-behind]').alt=t.behind
+  renderExperience()
   feature()
   $('#filters').replaceChildren(...categories.map(key=>{
     const el=document.createElement('button')
