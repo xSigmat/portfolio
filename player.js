@@ -75,35 +75,46 @@ function createPlayer(project,lang,format){
   }
   const paths={
     play:'M7 4v16l13-8Z',pause:'M7 4h3v16H7zm7 0h3v16h-3z',
+    exit:'M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4',
     full:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
     volume:'M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12',
     muted:'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5'
   }
   const glyph=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(['play','pause'].includes(id)?'currentColor':'none')+'"><path d="'+paths[id]+'"/></svg>'
-  root.innerHTML=`<div class="screen"></div>
-    <div class="notice" hidden></div><div class="status" role="status" aria-live="polite" hidden></div>
-    <button class="retry" type="button" hidden>${retryLabel}</button>
+  root.innerHTML=`<div class="stage">
+    <div class="screen"></div>
+    <div class="notice" hidden></div>
     <div class="transport">
       <div class="rail">
+        <div class="track" aria-hidden="true"><div class="buffer"></div><div class="played"></div></div>
         <div class="marks" role="group" aria-label="${moments}"></div>
-        <input type="range" class="seek" aria-label="${seek}" min="0" value="0" step="0.01">
-        <div class="hint" hidden><div></div><span></span><strong></strong></div>
+        <div class="playhead" aria-hidden="true"></div>
+        <input type="range" class="seek" aria-label="${seek}" min="0" value="0" step="any">
+        <div class="hint" hidden aria-hidden="true"><div><time></time></div><strong></strong><span></span></div>
       </div>
       <div class="keys">
         <button class="toggle" aria-label="${play}"></button>
-        <span class="clock"></span>
+        <span class="clock"><time></time><span></span></span>
         <button class="mute" aria-label="${sound}"></button>
         <input type="range" class="volume" aria-label="${volume}" min="0" max="1" step="0.01" value="1">
-        <select class="rate" aria-label="${speed}">${[.5,.75,1,1.25,1.5,2].map(x=>'<option '+(x===1?'selected':'')+' value="'+x+'">'+x+'×</option>').join('')}</select>
+        <div class="speed"><select class="rate" aria-label="${speed}">${[.5,.75,1,1.25,1.5,2].map(x=>'<option '+(x===1?'selected':'')+' value="'+x+'">'+x+'×</option>').join('')}</select><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
         <button class="expand" aria-label="${full}">${glyph('full')}</button>
       </div>
-    </div>`
+    </div></div>
+    <div class="status" role="status" aria-live="polite" hidden></div>
+    <button class="retry" type="button" hidden>${retryLabel}</button>`
   const screen=elem('.screen'),slider=elem('.seek'),marks=elem('.marks'),hint=elem('.hint'),toggle=elem('.toggle')
   const chapterBox=byId('chapters'),provider=byId('embed'),link=byId('moment')
+  const stage=elem('.stage'),rail=elem('.rail'),buffer=elem('.buffer'),clock=elem('.clock')
+  const levelControl=elem('.volume')
+  const sprite=new Image()
+  sprite.fetchPriority='low'
+  sprite.src=project.sprite
+  let frame,idleTimer
   let duration=project.duration,video,remote,ready=false,online=false,drag=false,disposed=false
   let requestedTime=null,requestedPlay=false,canRecover=project.localVideo,triedRemote=false
   const fallback={ru:'YouTube не загрузил видео. Открыта локальная запись.',en:'YouTube could not load the video. Switched to the local recording.',sr:'YouTube nije učitao video. Otvoren je lokalni snimak.'}[lang]
-  let version=0,last=0,lastMarker=-1,hideTimer,watch,loadTimer,poll,volumeBeforeMute=1,desiredMuted=false
+  let version=0,last=0,lastMarker,hideTimer,watch,loadTimer,poll,volumeBeforeMute=1,desiredMuted=false
   const clamp=n=>Math.max(0,Math.min(duration,n))
   const label=(button,value)=>{button.title=value;button.setAttribute('aria-label',value)}
   function status(msg='',loading=false){
@@ -113,28 +124,69 @@ function createPlayer(project,lang,format){
     else delete elem('.status').dataset.loading
   }
   function now(){
-    if(video)return video.readyState?video.currentTime:last
+    if(video)return (video.readyState||video.currentTime)?video.currentTime:last
     return ready?remote.getCurrentTime()||0:last
+  }
+  function wake(){
+    clearTimeout(idleTimer)
+    stage.classList.remove('idle')
+    if(video&&!video.paused){
+      idleTimer=setTimeout(()=>{
+        if(video&&!drag&&!video.paused&&!video.seeking)stage.classList.add('idle')
+      },2600)
+    }
+  }
+  stage.onpointermove=stage.onpointerdown=stage.onfocusin=stage.onfocusout=wake
+  function buffered(){
+    if(!video||!duration)return
+    const ranges=video.buffered,parts=[]
+    for(let i=0;i<ranges.length;i++){
+      const part=document.createElement('i')
+      part.style.left=100*ranges.start(i)/duration+'%'
+      part.style.width=100*(ranges.end(i)-ranges.start(i))/duration+'%'
+      parts.push(part)
+    }
+    buffer.replaceChildren(...parts)
+  }
+  // The media clock is the only source of progress. Never extrapolate during buffering.
+  function position(){
+    const t=clamp(now())
+    last=t
+    slider.value=t
+    if(project.introEnd&&video)elem('.skip').hidden=t>=project.introEnd||!screen.classList.contains('started')
+    if(intervals.length)badge.hidden=!intervals.some(([a,b])=>t>=a&&t<b)
+    const current=format(t),total=' / '+format(duration)
+    if(clock.textContent!==current+total){
+      clock.firstElementChild.textContent=current
+      clock.lastElementChild.textContent=total
+      slider.setAttribute('aria-valuetext',current+total)
+    }
+    rail.style.setProperty('--played',100*t/duration+'%')
+    const active=clips.findIndex(m=>t>=m.start&&t<m.end)
+    entries.forEach((entry,i)=>{
+      const {mark,row,m,fill}=entry
+      const amount=Math.max(0,Math.min(1,(t-m.start)/(m.end-m.start)))
+      if(entry.amount!==amount){
+        fill.style.transform='scaleX('+amount+')'
+        entry.amount=amount
+      }
+      if(active!==lastMarker){
+        mark.setAttribute('aria-pressed',i===active)
+        row.setAttribute('aria-pressed',i===active)
+      }
+    })
+    lastMarker=active
+  }
+  function follow(){
+    if(!video||video.paused||video.ended||disposed)return
+    position()
+    frame=requestAnimationFrame(follow)
   }
   function update(){
     if(disposed)return
-    const t=drag?Number(slider.value):now()
     const total=video?.duration||(ready&&remote.getDuration())
-    if(total>0 && Number.isFinite(total) && total!==duration){duration=total;layout()}
-    if(!drag){slider.value=t;last=t}
-    const clock=format(t)+' / '+format(duration)
-    if(project.introEnd&&video)elem('.skip').hidden=t>=project.introEnd||!screen.classList.contains('started')
-    if(intervals.length)badge.hidden=!intervals.some(([a,b])=>t>=a&&t<b)
-    if(elem('.clock').textContent!==clock){
-      elem('.clock').textContent=clock
-      slider.setAttribute('aria-valuetext',clock)
-    }
-    slider.style.setProperty('--played',100*t/duration+'%')
-    const active=clips.findIndex(m=>t>=m.start-.05&&t<m.end)
-    if(active!==lastMarker){
-      entries.forEach(({mark,row},i)=>{for(const b of [mark,row])b.setAttribute('aria-pressed',i===active)})
-      lastMarker=active
-    }
+    if(total>0&&Number.isFinite(total)&&total!==duration){duration=total;layout();buffered()}
+    position()
     const paused=video ? video.paused||video.ended : !ready||remote.getPlayerState()!==1
     if(toggle.title!==(paused?play:pause)){
       label(toggle,paused?play:pause)
@@ -150,11 +202,14 @@ function createPlayer(project,lang,format){
     }
     if(!muted&&level>0)volumeBeforeMute=level
     desiredMuted=muted
-    elem('.volume').value=muted?0:level
+    levelControl.value=muted?0:level
+    levelControl.style.setProperty('--level',(muted?0:level*100)+'%')
   }
   function to(t,run=false){
     t=clamp(t)
     if(video){
+      last=t
+      wake()
       video.currentTime=t
       if(run)playLocal()
     }else if(ready){
@@ -178,21 +233,29 @@ function createPlayer(project,lang,format){
     clearTimeout(hideTimer)
     hint.classList.remove('privacy-hint')
     const image=hint.firstElementChild
+    // For sparse contact sheets a dedicated chapter still may be the closest sample.
     const cell=Math.min(project.tiles-1,Math.floor(t/duration*project.tiles))
     const rows=project.tiles/10
-    if(online)return
-    image.style.backgroundImage='url("'+(m?m.preview:project.sprite)+'")'
-    image.style.backgroundSize=m?'contain':'1000% '+rows*100+'%'
-    image.style.backgroundPosition=m?'center':(cell%10)*100/9+'% '+Math.floor(cell/10)*100/(rows-1)+'%'
-    hint.children[1].textContent=m?format(m.start)+' – '+format(m.end):format(t)
-    hint.lastElementChild.textContent=m?m.title[lang]:''
+    const still=m&&(!sprite.naturalWidth||Math.abs(t-m.previewTime)<Math.abs(t-(cell+.5)*duration/project.tiles))
+    image.style.backgroundImage='url("'+(still?m.preview:sprite.src)+'")'
+    image.style.backgroundSize=still?'contain':'1000% '+rows*100+'%'
+    image.style.backgroundPosition=still?'center':(cell%10)*100/9+'% '+Math.floor(cell/10)*100/(rows-1)+'%'
+    image.firstElementChild.textContent=format(t)
+    hint.querySelector('strong').textContent=m?m.title[lang]:''
+    hint.lastElementChild.textContent=m?format(m.start)+' – '+format(m.end):''
     showHint(px)
   }
   function showHint(px){
     hint.hidden=false
-    hint.style.left=Math.max(0,Math.min(marks.clientWidth-hint.offsetWidth,px-hint.offsetWidth/2))+'px'
+    const left=Math.max(0,Math.min(rail.clientWidth-hint.offsetWidth,px-hint.offsetWidth/2))
+    hint.style.setProperty('--offset',left+'px')
+    hint.style.setProperty('--anchor',px-left+'px')
   }
-  const hide=()=>{hint.hidden=true;clearTimeout(hideTimer)}
+  function hide(){
+    hint.hidden=true
+    clearTimeout(hideTimer)
+    for(const {mark} of entries)mark.classList.remove('target')
+  }
   function revealScreen(){
     const dialog=root.closest('dialog')
     if(screen.getBoundingClientRect().top<dialog.getBoundingClientRect().top+40)
@@ -214,7 +277,7 @@ function createPlayer(project,lang,format){
     const show=()=>{
       clearTimeout(hideTimer)
       hint.classList.add('privacy-hint')
-      hint.lastElementChild.textContent=privacyText
+      hint.querySelector('strong').textContent=privacyText
       showHint(star.offsetLeft)
     }
     star.onpointerenter=e=>{if(e.pointerType!=='touch')show()}
@@ -235,6 +298,10 @@ function createPlayer(project,lang,format){
     note.textContent='* '+privacyNote
     root.append(note)
   }
+  const heading=document.createElement('h3')
+  heading.textContent=moments
+  heading.hidden=!clips.length
+  chapterBox.append(heading)
   const entries=clips.map(m=>{
     const mark=document.createElement('button')
     const row=document.createElement('button')
@@ -248,8 +315,7 @@ function createPlayer(project,lang,format){
     row.querySelector('strong').textContent=m.title[lang]
     row.querySelector('small').textContent=m.description[lang]
     const show=()=>preview(m.start/duration*marks.clientWidth,m.start,m)
-    mark.onpointerenter=mark.onfocus=show
-    mark.onpointerleave=e=>{if(e.pointerType!=='touch')hide()}
+    mark.onfocus=show
     mark.onblur=hide
     mark.onclick=row.onclick=e=>{
       changeMoment(m.start)
@@ -259,15 +325,16 @@ function createPlayer(project,lang,format){
     }
     marks.append(mark)
     chapterBox.append(row)
-    return {mark,row,m}
+    return {mark,row,m,fill:mark.firstElementChild}
   })
-  // Adjacent moments share the same track. Leave the lower edge available for fine seeking.
   function layout(){
     slider.max=duration
+    entries.forEach(({mark,m})=>{
+      mark.style.left=100*m.start/duration+'%'
+      mark.style.width=100*(m.end-m.start)/duration+'%'
+    })
     const w=marks.clientWidth
-    if(!w)return
-    // Share a touch target for nearby starts without joining gaps in playback.
-    const spacing=matchMedia('(pointer:coarse)').matches?24:12
+    const spacing=matchMedia('(pointer:coarse)').matches?28:20
     let previousX=-Infinity
     stars.forEach((star,i)=>{
       const x=intervals[i][0]/duration*w
@@ -277,50 +344,65 @@ function createPlayer(project,lang,format){
         previousX=x
       }
     })
-    entries.forEach(({mark,m},i)=>{
-      const x=m.start/duration*w
-      const left=i===0?0:(entries[i-1].m.start+m.start)/(2*duration)*w
-      const right=i===entries.length-1?w:(m.start+entries[i+1].m.start)/(2*duration)*w
-      const radius=matchMedia('(pointer:coarse)').matches?16:12
-      const hitLeft=Math.max(left,x-radius)
-      const hitRight=Math.min(right,x+radius)
-      mark.style.left=hitLeft+'px'
-      mark.style.width=Math.max(1,hitRight-hitLeft)+'px'
-      mark.style.setProperty('--tick-x',Math.max(0,Math.min(hitRight-hitLeft,x-hitLeft))+'px')
-    })
+    if(!hint.hidden)hide()
   }
   const size=new ResizeObserver(layout)
   size.observe(marks)
-  function dragPreview(e){
+  // Keep the lower edge and drags precise. Only expand the hit area of short clips.
+  function pointer(e){
     const r=slider.getBoundingClientRect()
     const x=Math.min(r.width,Math.max(0,e.clientX-r.left))
-    const position=x/r.width*duration
-    if(drag){slider.value=position;update()}
-    preview(x,position)
+    const t=x/r.width*duration
+    const exact=clips.find(m=>t>=m.start&&t<m.end)
+    const touch=e.pointerType==='touch'
+    if(drag&&Math.abs(e.clientX-drag.x)>(touch?6:2))drag.moved=true
+    let target=null
+    if(!drag?.moved&&e.clientY<r.bottom-8&&x>0&&x<r.width){
+      let nearest=Infinity
+      for(const m of clips){
+        const distance=Math.abs(t-(m.start+m.end)/2)*r.width/duration
+        if(distance<nearest&&distance<(touch?16:10)){
+          nearest=distance
+          target=m
+        }
+      }
+      target=exact||target
+    }
+    for(const {mark,m} of entries)mark.classList.toggle('target',m===target)
+    preview(x,t,exact)
+    return {t,target}
   }
-  slider.onpointermove=dragPreview
+  slider.onpointermove=e=>{
+    if(!slider.disabled&&(!drag||drag.id===e.pointerId))pointer(e)
+  }
   slider.onpointerdown=e=>{
-    if(e.button||slider.disabled)return
+    if(e.button||slider.disabled||drag||!e.isPrimary)return
     e.preventDefault()
     slider.focus({preventScroll:true})
     slider.setPointerCapture(e.pointerId)
-    drag=true
-    dragPreview(e)
+    drag={id:e.pointerId,x:e.clientX,moved:false}
+    pointer(e)
   }
   slider.onpointerleave=()=>{if(!drag)hide()}
-  slider.oninput=()=>{if(!drag)to(+slider.value);else update()}
-  slider.onchange=()=>{drag=false;to(+slider.value);hide()}
+  slider.oninput=()=>{if(!drag)to(+slider.value)}
   slider.onpointerup=e=>{
-    if(!drag)return
-    dragPreview(e)
+    if(drag?.id!==e.pointerId)return
+    const {t,target}=pointer(e)
     drag=false
-    to(+slider.value)
+    if(target){changeMoment(target.start);to(target.start,true)}
+    else to(t)
     hide()
+    wake()
   }
-  slider.onpointercancel=()=>{drag=false;hide();update()}
+  slider.onpointercancel=slider.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId){drag=false;hide();update();wake()}
+  }
   slider.onkeydown=e=>{
     const step={ArrowLeft:-5,ArrowRight:5,ArrowUp:5,ArrowDown:-5}[e.key]
-    if(step){e.preventDefault();to(now()+step)}
+    if(step||e.key==='Home'||e.key==='End'){
+      e.preventDefault()
+      to(step?now()+step:e.key==='Home'?0:duration)
+    }
   }
   toggle.onclick=()=>{
     if(video)return video.paused?playLocal():video.pause()
@@ -351,14 +433,39 @@ function createPlayer(project,lang,format){
     if(video)video.playbackRate=+e.target.value
     else if(ready)remote.setPlaybackRate(+e.target.value)
   }
-  elem('.expand').onclick=async()=>{
-    try{
-      if(document.fullscreenElement)await document.exitFullscreen()
-      else if(root.requestFullscreen)await root.requestFullscreen()
-      else video?.webkitEnterFullscreen?.()
-    }catch{video?.webkitEnterFullscreen?.()}
+  const dialog=root.closest('dialog')
+  const expanded=()=>document.fullscreenElement===root||root.classList.contains('theater')
+  function theater(on){
+    root.classList.toggle('theater',on)
+    root.onfullscreenchange()
+    dialog.scrollTop=0
   }
-  root.onfullscreenchange=()=>label(elem('.expand'),document.fullscreenElement?exit:full)
+  function cancelTheater(e){
+    if(!root.classList.contains('theater'))return
+    e.preventDefault()
+    theater(false)
+  }
+  dialog.addEventListener('cancel',cancelTheater)
+  elem('.expand').onclick=async()=>{
+    if(root.classList.contains('theater'))return theater(false)
+    if(document.fullscreenElement)return document.exitFullscreen()
+    if(root.requestFullscreen){
+      try{return await root.requestFullscreen()}catch{}
+    }
+    if(disposed)return
+    if(video?.webkitEnterFullscreen){
+      try{return video.webkitEnterFullscreen()}catch{}
+    }
+    // iPhone browsers may expose fullscreen only for native video, never for an iframe.
+    theater(true)
+  }
+  root.onfullscreenchange=()=>{
+    label(elem('.expand'),expanded()?exit:full)
+    elem('.expand').innerHTML=glyph(expanded()?'exit':'full')
+    elem('.expand').disabled=!expanded()&&toggle.disabled
+    wake()
+    layout()
+  }
   function watchRemote(){
     const key=version
     clearTimeout(watch)
@@ -390,7 +497,13 @@ function createPlayer(project,lang,format){
     drag=false
     clearTimeout(watch);clearTimeout(loadTimer);loadTimer=null
     clearInterval(poll)
+    cancelAnimationFrame(frame)
+    clearTimeout(idleTimer)
+    stage.classList.remove('idle')
+    buffer.replaceChildren()
     if(video){
+      video.removeEventListener('progress',buffered)
+      video.onseeking=video.onseeked=null
       video.onclick=video.onplay=video.onplaying=video.onwaiting=video.onpause=null
       video.ontimeupdate=video.onvolumechange=video.onloadedmetadata=video.onerror=video.onprogress=null
       video.pause()
@@ -404,7 +517,8 @@ function createPlayer(project,lang,format){
     hide()
   }
   function enable(ok){
-    for(const el of [slider,toggle,elem('.volume'),elem('.mute'),elem('.rate')])el.disabled=!ok
+    for(const el of [slider,toggle,levelControl,elem('.mute'),elem('.rate')])el.disabled=!ok
+    elem('.expand').disabled=!ok&&!expanded()
     for(const {mark,row} of entries)mark.disabled=row.disabled=!ok
   }
   elem('.retry').onclick=()=>{
@@ -422,6 +536,7 @@ function createPlayer(project,lang,format){
     online=yt
     provider.textContent=online?local:embed
     root.classList.toggle('remote',online)
+    root.classList.toggle('has-privacy',!!intervals.length)
     screen.classList.remove('started')
     status()
     elem('.retry').hidden=true
@@ -462,7 +577,10 @@ function createPlayer(project,lang,format){
         screen.append(skip)
       }
       elem('.start').onclick=v.onclick=()=>toggle.click()
-      v.onplay=()=>{screen.classList.add('started');update()}
+      v.onplay=()=>{screen.classList.add('started');wake();update()}
+      v.addEventListener('progress',buffered)
+      v.onseeking=()=>{wake();update()}
+      v.onseeked=()=>{buffered();wake();update()}
       function waitForMedia(delay){
         if(loadTimer!==null)return
         const started=performance.now()
@@ -501,12 +619,13 @@ function createPlayer(project,lang,format){
         if(elem('.status').dataset.loading)status()
       }
       v.onwaiting=()=>{if(v.readyState>=1)waitForMedia(900)}
-      v.onplaying=()=>{mediaReady();update()}
-      v.onpause=()=>{if(v.readyState>=1&&!v.error)mediaReady();update()}
+      v.onplaying=()=>{mediaReady();buffered();wake();update();cancelAnimationFrame(frame);follow()}
+      v.onpause=()=>{wake();cancelAnimationFrame(frame);if(v.readyState>=1&&!v.error)mediaReady();update()}
       v.ontimeupdate=v.onvolumechange=update
       v.onloadedmetadata=()=>{
         if(key!==version||v!==video)return
         mediaReady()
+        buffered()
         if(offset>0 && !v.currentTime)v.currentTime=offset
         if(resume)playLocal()
         update()
@@ -588,6 +707,8 @@ function createPlayer(project,lang,format){
   load(!project.localVideo&&!!youtube,0)
   return {destroy(){
     disposed=true
+    dialog.removeEventListener('cancel',cancelTheater)
+    root.classList.remove('theater')
     size.disconnect()
     clear()
     root.replaceChildren()
