@@ -1,5 +1,4 @@
-// Local playback first. Only open an iframe for the selected project on request.
-// One shared health probe is reused by all players for 15 seconds.
+// Health is only a hint for remote hover previews. Playback tests the actual MP4.
 const hybridBase=typeof window.PORTFOLIO_VIDEO_BASE==='string'
   ? (window.PORTFOLIO_VIDEO_BASE.trim()?window.PORTFOLIO_VIDEO_BASE.trim().replace(/\/?$/,'/'):'') : null
 let healthValue=false,healthAt=0,healthPending=null
@@ -48,12 +47,11 @@ function loadIFrameAPI(){
   return apiReady
 }
 function createPlayer(project,lang,format){
-  const strings={
-    ru:['Смотреть','Пауза','Звук','Громкость','Перемотка','Во весь экран','Скорость','Плеер YouTube','Локальная запись','Для просмотра запустите локальный сервер.','Не удалось загрузить запись.','YouTube не отвечает. Переключитесь на локальную запись.','Выйти из полноэкранного режима','Моменты','Загрузка YouTube…','Повторить загрузку','Загрузка записи…'],
-    en:['Play','Pause','Sound','Volume','Seek','Fullscreen','Speed','YouTube player','Local video','Start the local server to watch.','Could not load the recording.','YouTube is unavailable. Switch to the local video.','Exit fullscreen','Highlights','Loading YouTube…','Retry loading','Loading recording…'],
-    sr:['Pusti','Pauza','Zvuk','Jačina zvuka','Premotavanje','Ceo ekran','Brzina','YouTube plejer','Lokalni snimak','Pokrenite lokalni server za gledanje.','Snimak nije moguće učitati.','YouTube nije dostupan. Izaberite lokalni snimak.','Izađi iz celog ekrana','Izdvojeni trenuci','Učitavanje YouTube plejera…','Pokušaj ponovo','Učitavanje snimka…']
+  const [play,pause,sound,volume,seek,full,speed,exit,moments,retryLabel,waitingMedia,network]={
+    ru:['Смотреть','Пауза','Звук','Громкость','Перемотка','Во весь экран','Скорость','Выйти из полноэкранного режима','Моменты','Повторить загрузку','Загрузка записи…','Не удалось загрузить видео. Попробуйте открыть его на YouTube.'],
+    en:['Play','Pause','Sound','Volume','Seek','Fullscreen','Speed','Exit fullscreen','Highlights','Retry loading','Loading recording…','Could not load the video. Try opening it on YouTube.'],
+    sr:['Pusti','Pauza','Zvuk','Jačina zvuka','Premotavanje','Ceo ekran','Brzina','Izađi iz celog ekrana','Izdvojeni trenuci','Pokušaj ponovo','Učitavanje snimka…','Video nije moguće učitati. Pokušajte da ga otvorite na YouTube-u.']
   }[lang]
-  const [play,pause,sound,volume,seek,full,speed,embed,local,server,failed,network,exit,moments,waiting,retryLabel,waitingMedia]=strings
   const unavailable={ru:'Видео временно недоступно. Попробуйте позже.',en:'Video temporarily unavailable. Please try again later.',sr:'Video trenutno nije dostupan. Pokušajte kasnije.'}[lang]
   const root=document.getElementById('player')
   const elem=q=>root.querySelector(q)
@@ -104,7 +102,7 @@ function createPlayer(project,lang,format){
     <div class="status" role="status" aria-live="polite" hidden></div>
     <button class="retry" type="button" hidden>${retryLabel}</button>`
   const screen=elem('.screen'),slider=elem('.seek'),marks=elem('.marks'),hint=elem('.hint'),toggle=elem('.toggle')
-  const chapterBox=byId('chapters'),provider=byId('embed'),link=byId('moment')
+  const chapterBox=byId('chapters'),restart=byId('full'),backup=byId('backup')
   const stage=elem('.stage'),rail=elem('.rail'),buffer=elem('.buffer'),clock=elem('.clock')
   const levelControl=elem('.volume')
   const sprite=new Image()
@@ -112,8 +110,13 @@ function createPlayer(project,lang,format){
   sprite.src=project.sprite
   let frame,idleTimer
   let duration=project.duration,video,remote,ready=false,online=false,drag=false,disposed=false
-  let requestedTime=null,requestedPlay=false,canRecover=project.localVideo,triedRemote=false
-  const fallback={ru:'YouTube не загрузил видео. Открыта локальная запись.',en:'YouTube could not load the video. Switched to the local recording.',sr:'YouTube nije učitao video. Otvoren je lokalni snimak.'}[lang]
+  let requestedTime=null,requestedPlay=false
+  // Reviewed pairs only. A new upload needs its own edit check.
+  const matched={
+    film:'zeqKAOwgReY',studio:'ZLqd3ZUSUKI',gis:'Rl1ayPoQsvA',
+    podcast:'C5zBSqJ8NNY',vmix:'y2lIBZ5vmOo',making:'43rLIFw77YI'
+  }[project.id]===youtube
+  let aligned=true
   let version=0,last=0,lastMarker,hideTimer,watch,loadTimer,poll,volumeBeforeMute=1,desiredMuted=false
   const clamp=n=>Math.max(0,Math.min(duration,n))
   const label=(button,value)=>{button.title=value;button.setAttribute('aria-label',value)}
@@ -125,7 +128,7 @@ function createPlayer(project,lang,format){
   }
   function now(){
     if(video)return (video.readyState||video.currentTime)?video.currentTime:last
-    return ready?remote.getCurrentTime()||0:last
+    return ready?remote.getCurrentTime()||requestedTime||0:last
   }
   function wake(){
     clearTimeout(idleTimer)
@@ -167,7 +170,7 @@ function createPlayer(project,lang,format){
       slider.setAttribute('aria-valuetext',current+total)
     }
     rail.style.setProperty('--played',100*t/duration+'%')
-    const active=clips.findIndex(m=>t>=m.start&&t<m.end)
+    const active=aligned?clips.findIndex(m=>t>=m.start&&t<m.end):-1
     entries.forEach((entry,i)=>{
       const {mark,row,m,fill}=entry
       const amount=Math.max(0,Math.min(1,(t-m.start)/(m.end-m.start)))
@@ -190,6 +193,10 @@ function createPlayer(project,lang,format){
   function update(){
     if(disposed)return
     const total=video?.duration||(ready&&remote.getDuration())
+    if(ready&&total>0&&aligned&&Math.abs(total-project.duration)>1){
+      setAligned(false)
+      if(requestedTime>0){requestedTime=null;remote.seekTo(0,true)}
+    }
     if(total>0&&Number.isFinite(total)&&total!==duration){duration=total;layout()}
     position()
     buffered()
@@ -220,19 +227,21 @@ function createPlayer(project,lang,format){
       if(run)playLocal()
     }else if(ready){
       requestedTime=t
-      requestedPlay=run||remote.getPlayerState()===1
       remote.seekTo(t,true)
+      if(run||remote.getPlayerState()===1)watchRemote()
       if(run)remote.playVideo()
-      watchRemote()
     }
     update()
   }
   function playLocal(){
     const current=video
+    requestedPlay=true
     current.play().catch(e=>{
       if(current!==video||e.name==='AbortError')return
-      if(e.name==='NotAllowedError')screen.classList.remove('started')
-      else status(failed)
+      if(e.name==='NotAllowedError'){
+        requestedPlay=false
+        screen.classList.remove('started')
+      }else localError()
     })
   }
   function preview(px,t,m){
@@ -267,10 +276,9 @@ function createPlayer(project,lang,format){
     if(screen.getBoundingClientRect().top<dialog.getBoundingClientRect().top+40)
       dialog.scrollTop=0
   }
-  function changeMoment(t){
-    if(!youtube)return
-    link.href='https://youtu.be/'+youtube+'?t='+Math.floor(t)
-    link.firstElementChild.textContent='YouTube · '+format(t)
+  function setAligned(value){
+    aligned=value
+    chapterBox.hidden=marks.hidden=!value||!clips.length
   }
   chapterBox.replaceChildren()
   const badge=elem('.notice')
@@ -306,8 +314,7 @@ function createPlayer(project,lang,format){
   }
   const heading=document.createElement('h3')
   heading.textContent=moments
-  heading.hidden=!clips.length
-  chapterBox.append(heading)
+  if(clips.length)chapterBox.append(heading)
   const entries=clips.map(m=>{
     const mark=document.createElement('button')
     const row=document.createElement('button')
@@ -324,7 +331,6 @@ function createPlayer(project,lang,format){
     mark.onfocus=show
     mark.onblur=hide
     mark.onclick=row.onclick=e=>{
-      changeMoment(m.start)
       to(m.start,true)
       if(e.currentTarget===mark){show();hideTimer=setTimeout(hide,2800)}
       else {hide();revealScreen()}
@@ -339,7 +345,7 @@ function createPlayer(project,lang,format){
       mark.style.left=100*m.start/duration+'%'
       mark.style.width=100*(m.end-m.start)/duration+'%'
     })
-    const w=marks.clientWidth
+    const w=rail.clientWidth
     const spacing=matchMedia('(pointer:coarse)').matches?28:20
     let previousX=-Infinity
     stars.forEach((star,i)=>{
@@ -353,17 +359,17 @@ function createPlayer(project,lang,format){
     if(!hint.hidden)hide()
   }
   const size=new ResizeObserver(layout)
-  size.observe(marks)
+  size.observe(rail)
   // Keep the lower edge and drags precise. Only expand the hit area of short clips.
   function pointer(e){
     const r=slider.getBoundingClientRect()
     const x=Math.min(r.width,Math.max(0,e.clientX-r.left))
     const t=x/r.width*duration
-    const exact=clips.find(m=>t>=m.start&&t<m.end)
+    const exact=aligned&&clips.find(m=>t>=m.start&&t<m.end)
     const touch=e.pointerType==='touch'
     if(drag&&Math.abs(e.clientX-drag.x)>(touch?6:2))drag.moved=true
     let target=null
-    if(!drag?.moved&&e.clientY<r.bottom-8&&x>0&&x<r.width){
+    if(aligned&&!drag?.moved&&e.clientY<r.bottom-8&&x>0&&x<r.width){
       let nearest=Infinity
       for(const m of clips){
         const distance=Math.abs(t-(m.start+m.end)/2)*r.width/duration
@@ -375,7 +381,8 @@ function createPlayer(project,lang,format){
       target=exact||target
     }
     for(const {mark,m} of entries)mark.classList.toggle('target',m===target)
-    preview(x,t,exact)
+    if(aligned)preview(x,t,exact)
+    else hide()
     return {t,target}
   }
   slider.onpointermove=e=>{
@@ -395,7 +402,7 @@ function createPlayer(project,lang,format){
     if(drag?.id!==e.pointerId)return
     const {t,target}=pointer(e)
     drag=false
-    if(target){changeMoment(target.start);to(target.start,true)}
+    if(target)to(target.start,true)
     else to(t)
     hide()
     wake()
@@ -414,12 +421,10 @@ function createPlayer(project,lang,format){
     if(video)return video.paused?playLocal():video.pause()
     if(!ready)return
     if(remote.getPlayerState()===1){
-      requestedPlay=false
       remote.pauseVideo()
     }else{
-      requestedPlay=true
-      remote.playVideo()
       watchRemote()
+      remote.playVideo()
     }
   }
   elem('.mute').onclick=()=>{
@@ -477,23 +482,31 @@ function createPlayer(project,lang,format){
     clearTimeout(watch)
     watch=setTimeout(()=>remoteError('timeout',key),requestedTime===null?20000:10000)
   }
-  function remoteError(code,key=version){
-    if(disposed||!online||key!==version)return
-    clearTimeout(watch)
-    if(canRecover){
-      const resume=requestedPlay
-      const target=requestedTime??now()
-      load(false,target,resume)
-      revealScreen()
-      status(fallback)
-      elem('.status').dataset.code=String(code)
-      return
-    }
+  function unavailableMedia(code){
     clear()
-    status(network)
-    elem('.status').dataset.code=String(code)
+    status(code?network:unavailable)
+    if(code){
+      elem('.status').dataset.code=String(code)
+      backup.href='https://youtu.be/'+youtube
+      backup.hidden=false
+    }
     enable(false)
     elem('.retry').hidden=false
+  }
+  function remoteError(code,key=version){
+    if(disposed||!online||key!==version)return
+    unavailableMedia(code)
+  }
+  function localError(){
+    if(disposed||online)return
+    if(video){
+      last=video.currentTime||last
+      if(video.volume>0)volumeBeforeMute=video.volume
+      desiredMuted=video.muted||!video.volume
+    }
+    const sameEdit=matched&&Math.abs(duration-project.duration)<=1
+    if(youtube&&location.protocol!=='file:')load(true,sameEdit?last:0,requestedPlay)
+    else unavailableMedia()
   }
   function clear(){
     version++
@@ -509,7 +522,7 @@ function createPlayer(project,lang,format){
     buffer.replaceChildren()
     if(video){
       video.removeEventListener('progress',buffered)
-      video.onseeking=video.onseeked=null
+      video.onseeking=video.onseeked=video.oncanplay=video.onended=null
       video.onclick=video.onplay=video.onplaying=video.onwaiting=video.onpause=null
       video.ontimeupdate=video.onvolumechange=video.onloadedmetadata=video.onerror=video.onprogress=null
       video.pause()
@@ -523,45 +536,36 @@ function createPlayer(project,lang,format){
     hide()
   }
   function enable(ok){
-    for(const el of [slider,toggle,levelControl,elem('.mute'),elem('.rate')])el.disabled=!ok
+    for(const el of [restart,slider,toggle,levelControl,elem('.mute'),elem('.rate')])el.disabled=!ok
     elem('.expand').disabled=!ok&&!expanded()
     for(const {mark,row} of entries)mark.disabled=row.disabled=!ok
   }
-  elem('.retry').onclick=()=>{
-    healthAt=0
-    triedRemote=false
-    elem('.retry').hidden=true
-    canRecover=project.localVideo
-    load(project.localVideo?false:!!youtube,last,false)
+  restart.onclick=()=>{
+    to(0,true)
+    revealScreen()
   }
-  async function load(yt,offset=now(),resume=false){
+  elem('.retry').onclick=()=>load(false,aligned?last:0)
+  async function load(yt,offset=0,resume=false){
     const level=volumeBeforeMute
     last=offset
     clear()
     const key=version
     online=yt
-    provider.textContent=online?local:embed
+    duration=project.duration
+    setAligned(!yt||matched)
+    layout()
+    backup.hidden=true
+    backup.removeAttribute('href')
     root.classList.toggle('remote',online)
     root.classList.toggle('has-privacy',!!intervals.length)
     screen.classList.remove('started')
     status()
     elem('.retry').hidden=true
     delete elem('.status').dataset.code
-    enable(!yt&&hybridBase===null)
+    enable(false)
     update()
     if(!yt){
-      if(hybridBase!==null)status(waitingMedia,true)
-      const available=hybridBase===null||await videoServerAvailable()
-      if(key!==version||disposed)return
-      if(!available){
-        canRecover=false
-        if(youtube&&!triedRemote){triedRemote=true;load(true,offset,resume);return}
-        status(unavailable)
-        enable(false)
-        elem('.retry').hidden=false
-        return
-      }
-      status()
+      if(!project.localVideo||!videoServerPath(project.video))return localError()
       enable(true)
       for(const option of elem('.rate').options)option.hidden=false
       video=document.createElement('video')
@@ -583,13 +587,20 @@ function createPlayer(project,lang,format){
         screen.append(skip)
       }
       elem('.start').onclick=v.onclick=()=>toggle.click()
-      v.onplay=()=>{screen.classList.add('started');wake();update()}
+      v.onplay=()=>{
+        requestedPlay=true
+        screen.classList.add('started')
+        if(v.readyState<3)waitForMedia(900)
+        wake()
+        update()
+      }
       v.addEventListener('progress',buffered)
-      v.onseeking=v.onseeked=()=>{wake();update()}
+      v.onseeking=()=>{waitForMedia(900);wake();update()}
+      v.onseeked=()=>{if(v.paused||v.readyState>=3)mediaReady();wake();update()}
+      v.oncanplay=()=>{if(!v.seeking)mediaReady()}
       function waitForMedia(delay){
         if(loadTimer!==null)return
-        const started=performance.now()
-        let progress=started
+        let progress=performance.now()
         v.onprogress=()=>{progress=performance.now()}
         loadTimer=setTimeout(()=>{
           if(v!==video||key!==version)return
@@ -598,21 +609,12 @@ function createPlayer(project,lang,format){
             if(v!==video||key!==version)return
             // Multi-megabyte MP4 indexes can still be arriving before loadedmetadata.
             const nowMs=performance.now()
-            const remaining=Math.min(progress+15000,started+60000)-nowMs
+            const remaining=progress+15000-nowMs
             if(remaining>0){
               loadTimer=setTimeout(checkTransfer,remaining)
               return
             }
-            loadTimer=null
-            v.onprogress=null
-            if(hybridBase!==null){
-              last=now()
-              clear()
-              healthAt=0
-              status(unavailable)
-              enable(false)
-            }
-            elem('.retry').hidden=false
+            localError()
           },15000)
         },delay)
       }
@@ -625,38 +627,29 @@ function createPlayer(project,lang,format){
       }
       v.onwaiting=()=>{if(v.readyState>=1)waitForMedia(900)}
       v.onplaying=()=>{mediaReady();wake();update();cancelAnimationFrame(frame);follow()}
-      v.onpause=()=>{wake();cancelAnimationFrame(frame);if(v.readyState>=1&&!v.error)mediaReady();update()}
+      v.onpause=()=>{
+        if(!v.error)requestedPlay=false
+        wake()
+        cancelAnimationFrame(frame)
+        if(v.readyState>=1&&!v.error&&!v.seeking)mediaReady()
+        update()
+      }
+      v.onended=()=>{requestedPlay=false}
       v.ontimeupdate=v.onvolumechange=update
       v.onloadedmetadata=()=>{
         if(key!==version||v!==video)return
         mediaReady()
-        if(offset>0 && !v.currentTime)v.currentTime=offset
-        if(resume)playLocal()
+        if(!v.paused&&v.readyState<3)waitForMedia(900)
+        if(last>0&&!v.currentTime)v.currentTime=last
         update()
       }
-      v.onerror=()=>{
-        if(v!==video||key!==version)return
-        v.onprogress=null
-        clearTimeout(loadTimer);loadTimer=null
-        healthAt=0
-        if(hybridBase!==null)canRecover=false
-        if(youtube&&location.protocol!=='file:'&&!triedRemote){
-          triedRemote=true
-          load(true,now(),false)
-          return
-        }
-        canRecover=false
-        status(hybridBase!==null?unavailable:location.protocol==='file:'?server:failed)
-        elem('.start').hidden=true
-        enable(false)
-        elem('.retry').hidden=false
-      }
+      v.onerror=()=>{if(v===video&&key===version)localError()}
       waitForMedia(1600)
       v.playbackRate=+elem('.rate').value
       update()
       return
     }
-    status(waiting,true)
+    status(waitingMedia,true)
     watchRemote()
     try{
       const api=await loadIFrameAPI()
@@ -664,12 +657,19 @@ function createPlayer(project,lang,format){
       const slot=document.createElement('div')
       screen.append(slot)
       remote=new api.Player(slot,{host:'https://www.youtube-nocookie.com',videoId:youtube,
-        playerVars:{playsinline:1,controls:0,autoplay:0,origin:location.origin,hl:lang,start:Math.floor(offset)},
+        playerVars:{playsinline:1,controls:0,autoplay:0,origin:location.origin,hl:lang},
         events:{
           onReady:()=>{
             if(key!==version)return
             ready=true
             clearTimeout(watch)
+            const length=remote.getDuration()
+            if(length>0&&Math.abs(length-project.duration)>1)setAligned(false)
+            if(offset>0&&aligned){
+              requestedTime=offset
+              if(resume)remote.seekTo(offset,true)
+              else remote.cueVideoById({videoId:youtube,startSeconds:offset})
+            }
             status()
             enable(true)
             const rates=remote.getAvailablePlaybackRates?.()||[1]
@@ -677,18 +677,22 @@ function createPlayer(project,lang,format){
             for(const option of [...rate.options])option.hidden=!rates.includes(+option.value)
             if(!rates.includes(+rate.value))rate.value=String(rates.includes(1)?1:rates[0])
             remote.setPlaybackRate(+rate.value)
+            remote.setVolume(Math.round(level*100))
             if(desiredMuted)remote.mute()
-            else {remote.unMute();remote.setVolume(level*100)}
+            else remote.unMute()
+            if(resume){
+              watchRemote()
+              remote.playVideo()
+            }
             // Native video emits timeupdate. Only a live iframe needs polling.
             clearInterval(poll)
             poll=setInterval(update,250)
             update()},
           onStateChange:e=>{
             if(key!==version)return
-            if(e.data===1){requestedTime=null;requestedPlay=true}
-            if(e.data===0||e.data===2)requestedPlay=false
+            if(e.data===1||e.data===0)requestedTime=null
             if([0,1,2,5].includes(e.data)){status();clearTimeout(watch)}
-            if(e.data===3){watchRemote();status(waiting,true)}
+            if(e.data===3){watchRemote();status(waitingMedia,true)}
             update()
           },
           onPlaybackRateChange:e=>{if(key===version)elem('.rate').value=String(e.data)},
@@ -697,18 +701,7 @@ function createPlayer(project,lang,format){
         }})
     }catch{if(key===version)remoteError('network',key)}
   }
-  byId('external').hidden=!youtube
-  provider.hidden=location.protocol==='file:'
-  if(youtube){
-    byId('full').href='https://youtu.be/'+youtube
-    changeMoment(clips[0].start)
-    provider.onclick=()=>{
-      load(!online,requestedTime??now())
-      revealScreen()
-    }
-  }
-  layout()
-  load(!project.localVideo&&!!youtube,0)
+  load(false)
   return {destroy(){
     disposed=true
     dialog.removeEventListener('cancel',cancelTheater)
@@ -717,6 +710,6 @@ function createPlayer(project,lang,format){
     clear()
     root.replaceChildren()
     chapterBox.replaceChildren()
-    provider.onclick=root.onfullscreenchange=null
+    restart.onclick=root.onfullscreenchange=null
   }}
 }

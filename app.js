@@ -135,7 +135,6 @@ window.addEventListener('popstate',()=>{
   gallery()
 })
 const labels=p=>p.categories.map(k=>t[k]).join(' · ')
-const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
 const pad=n=>String(n).padStart(2,'0')
 function time(seconds) {
   const n=Math.floor(seconds)
@@ -476,7 +475,7 @@ function card(p){
   const node=document.createElement('button')
   node.className='card'
   node.dataset.id=p.id
-  node.innerHTML='<span class="picture"><span class="circle">'+icon('play')+'</span></span><span class="line"><strong></strong><small></small></span><span class="sub"></span>'
+  node.innerHTML='<span class="picture"></span><span class="line"><strong></strong><small></small></span><span class="sub"></span>'
   covers.observe(node)
   node.querySelector('strong').textContent=p.title[language]
   node.querySelector('small').textContent=time(p.duration)
