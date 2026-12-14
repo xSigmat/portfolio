@@ -139,14 +139,19 @@ function createPlayer(project,lang,format){
   stage.onpointermove=stage.onpointerdown=stage.onfocusin=stage.onfocusout=wake
   function buffered(){
     if(!video||!duration)return
-    const ranges=video.buffered,parts=[]
+    // A seek can also fetch isolated ranges far ahead of the playhead.
+    const ranges=video.buffered,t=video.currentTime
     for(let i=0;i<ranges.length;i++){
-      const part=document.createElement('i')
-      part.style.left=100*ranges.start(i)/duration+'%'
-      part.style.width=100*(ranges.end(i)-ranges.start(i))/duration+'%'
-      parts.push(part)
+      if(ranges.start(i)>t)break
+      const end=clamp(ranges.end(i))
+      if(end<=t)continue
+      const part=buffer.firstElementChild||document.createElement('i')
+      part.style.left='var(--played)'
+      part.style.right=100*(duration-end)/duration+'%'
+      if(!part.parentNode)buffer.append(part)
+      return
     }
-    buffer.replaceChildren(...parts)
+    if(buffer.firstElementChild)buffer.replaceChildren()
   }
   // The media clock is the only source of progress. Never extrapolate during buffering.
   function position(){
@@ -185,8 +190,9 @@ function createPlayer(project,lang,format){
   function update(){
     if(disposed)return
     const total=video?.duration||(ready&&remote.getDuration())
-    if(total>0&&Number.isFinite(total)&&total!==duration){duration=total;layout();buffered()}
+    if(total>0&&Number.isFinite(total)&&total!==duration){duration=total;layout()}
     position()
+    buffered()
     const paused=video ? video.paused||video.ended : !ready||remote.getPlayerState()!==1
     if(toggle.title!==(paused?play:pause)){
       label(toggle,paused?play:pause)
@@ -579,8 +585,7 @@ function createPlayer(project,lang,format){
       elem('.start').onclick=v.onclick=()=>toggle.click()
       v.onplay=()=>{screen.classList.add('started');wake();update()}
       v.addEventListener('progress',buffered)
-      v.onseeking=()=>{wake();update()}
-      v.onseeked=()=>{buffered();wake();update()}
+      v.onseeking=v.onseeked=()=>{wake();update()}
       function waitForMedia(delay){
         if(loadTimer!==null)return
         const started=performance.now()
@@ -619,13 +624,12 @@ function createPlayer(project,lang,format){
         if(elem('.status').dataset.loading)status()
       }
       v.onwaiting=()=>{if(v.readyState>=1)waitForMedia(900)}
-      v.onplaying=()=>{mediaReady();buffered();wake();update();cancelAnimationFrame(frame);follow()}
+      v.onplaying=()=>{mediaReady();wake();update();cancelAnimationFrame(frame);follow()}
       v.onpause=()=>{wake();cancelAnimationFrame(frame);if(v.readyState>=1&&!v.error)mediaReady();update()}
       v.ontimeupdate=v.onvolumechange=update
       v.onloadedmetadata=()=>{
         if(key!==version||v!==video)return
         mediaReady()
-        buffered()
         if(offset>0 && !v.currentTime)v.currentTime=offset
         if(resume)playLocal()
         update()
