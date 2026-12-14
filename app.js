@@ -93,6 +93,7 @@ function feature(step=0){
     button.className='shot'
     button.setAttribute('aria-label',t.play+' · '+p.title[language])
     const img=new Image()
+    img.draggable=false
     button.dataset.project=id
     img.width=1280
     img.height=720
@@ -235,6 +236,7 @@ const covers=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
     if(!isIntersecting||!target.isConnected)continue
     const img=new Image()
+    img.draggable=false
     img.alt=''
     img.decoding='async'
     const p=project(target.dataset.id)
@@ -268,6 +270,8 @@ document.addEventListener('pointerdown',e=>{
 },true)
 function bindPreview(card,src){
   const box=card.querySelector('.picture')||card
+  box.addEventListener('dragstart',e=>e.preventDefault())
+  box.addEventListener('contextmenu',e=>e.preventDefault())
   card.onpointerenter=e=>{if(e.pointerType==='mouse')startPreview(card,box,src)}
   card.onpointerleave=e=>{
     if(e.pointerType==='mouse'&&preview?.card===card&&!preview.touch)stopPreview()
