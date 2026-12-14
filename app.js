@@ -4,7 +4,8 @@ const projects = JSON.parse($('#data').textContent)
 // Public hybrid builds inject a video origin. Local builds keep their existing paths.
 const videoBase = typeof window.PORTFOLIO_VIDEO_BASE === 'string'
   ? (window.PORTFOLIO_VIDEO_BASE.trim() ? window.PORTFOLIO_VIDEO_BASE.trim().replace(/\/?$/, '/') : '') : null
-const mediaUrl = path => videoBase === null ? path : videoBase ? videoBase + path : ''
+const localPreviews=videoBase===null||window.PORTFOLIO_PAGES_PREVIEWS===true
+const mediaUrl = path => localPreviews ? path : videoBase ? videoBase + path : ''
 const copy = {
   ru: {
     language:'Язык',filters:'К фильтрам',
@@ -305,7 +306,7 @@ function startPreview(card,box,src,touch){
     if(!src||reducedMotion.matches||navigator.connection?.saveData)return stopPreview()
     try{
       // The held preview itself tests availability. A quick tap needs no preview request.
-      const ok=touch||videoBase===null||await window.portfolioVideoServerAvailable()
+      const ok=touch||localPreviews||await window.portfolioVideoServerAvailable()
       if(preview!==session)return
       if(!ok||!card.isConnected||(!touch&&!card.matches(':hover')))return stopPreview()
       const v=session.video=document.createElement('video')
