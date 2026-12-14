@@ -34,7 +34,7 @@ const copy = {
   sr: {
     language:'Jezik',filters:'Nazad na filtere',
     short:'Kratki film',paint:'Slikar povlači špahtlu po platnu.',enlarge:'Uvećaj kadar',stills:['Zrak svetlosti na jastuku','U kuhinji','Kraj prozora u ateljeu','Izbor četkice','Rad za računarom'],
-    skip:'Pređi na radove',behind:'Snimanje razgovora u studiju Teplica. Oko stola su kamere i rasveta.',first:'Matvej',last:'Busjigin',job:'Reditelj prenosa uživo',skills:'Snimatelj | Montažer',
+    skip:'Pređi na radove',behind:'Snimanje razgovora u studiju Teplica. Oko stola su kamere i rasveta.',first:'Matvej',last:'Busigin',job:'Reditelj prenosa uživo',skills:'Snimatelj | Montažer',
     works:'Radovi',about:'O meni',contact:'Kontakt',location:'Beograd, Srbija',selected:'Radovi',watch:'Pogledaj film',filmName:'Hibernacija',
     category:'Filtriraj po kategoriji',all:'Sve',live:'Prenosi uživo',camera:'Snimanje',edit:'Montaža',motion:'Animirana grafika',film:'Film',learn:'Edukacija',
     bio:'Od septembra 2024. do oktobra 2026. radio sam u studiju Teplica u Sankt Peterburgu. Za to vreme sam proveo više od 2.000 sati na studijskim snimanjima i prenosima uživo.',
