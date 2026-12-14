@@ -59,11 +59,20 @@ function createPlayer(project,lang,format){
   const elem=q=>root.querySelector(q)
   const byId=id=>document.getElementById(id)
   const {youtube,clips}=project
-  const [masked,silent]={
-    ru:['Личные данные скрыты','Звук временно отключён для защиты личных данных'],
-    en:['Personal information hidden','Audio muted to protect personal information'],
-    sr:['Lični podaci su sakriveni','Zvuk je privremeno isključen radi zaštite ličnih podataka']
+  const [privacyText,privacyNote]={
+    ru:['Фрагмент скрыт в целях конфиденциальности','В целях конфиденциальности отдельные фрагменты изображения скрыты, а звук местами отключён.'],
+    en:['This section is hidden for privacy.','For privacy, parts of the picture are obscured and the audio is muted in some sections.'],
+    sr:['Ovaj deo snimka je sakriven radi zaštite privatnosti.','Radi zaštite privatnosti, delovi slike su sakriveni, a zvuk je povremeno isključen.']
   }[lang]
+  const intervals=[]
+  if(project.id==='master'&&project.privacy){
+    const {image,audio}=project.privacy
+    for(const [start,end] of [...image,...audio].sort((a,b)=>a[0]-b[0])){
+      const previous=intervals.at(-1)
+      if(previous&&start<=previous[1])previous[1]=Math.max(previous[1],end)
+      else intervals.push([start,end])
+    }
+  }
   const paths={
     play:'M7 4v16l13-8Z',pause:'M7 4h3v16H7zm7 0h3v16h-3z',
     full:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
@@ -115,13 +124,7 @@ function createPlayer(project,lang,format){
     if(!drag){slider.value=t;last=t}
     const clock=format(t)+' / '+format(duration)
     if(project.introEnd&&video)elem('.skip').hidden=t>=project.introEnd||!screen.classList.contains('started')
-    if(project.privacy){
-      const applies=([a,b])=>t>=a&&t<=b
-      const text=project.privacy.audio.some(applies)?silent:project.privacy.image.some(applies)?masked:''
-      const badge=elem('.notice')
-      badge.hidden=!text
-      if(badge.textContent!==text)badge.textContent=text
-    }
+    if(intervals.length)badge.hidden=!intervals.some(([a,b])=>t>=a&&t<b)
     if(elem('.clock').textContent!==clock){
       elem('.clock').textContent=clock
       slider.setAttribute('aria-valuetext',clock)
@@ -173,6 +176,7 @@ function createPlayer(project,lang,format){
   }
   function preview(px,t,m){
     clearTimeout(hideTimer)
+    hint.classList.remove('privacy-hint')
     const image=hint.firstElementChild
     const cell=Math.min(project.tiles-1,Math.floor(t/duration*project.tiles))
     const rows=project.tiles/10
@@ -182,6 +186,9 @@ function createPlayer(project,lang,format){
     image.style.backgroundPosition=m?'center':(cell%10)*100/9+'% '+Math.floor(cell/10)*100/(rows-1)+'%'
     hint.children[1].textContent=m?format(m.start)+' – '+format(m.end):format(t)
     hint.lastElementChild.textContent=m?m.title[lang]:''
+    showHint(px)
+  }
+  function showHint(px){
     hint.hidden=false
     hint.style.left=Math.max(0,Math.min(marks.clientWidth-hint.offsetWidth,px-hint.offsetWidth/2))+'px'
   }
@@ -197,6 +204,37 @@ function createPlayer(project,lang,format){
     link.firstElementChild.textContent='YouTube · '+format(t)
   }
   chapterBox.replaceChildren()
+  const badge=elem('.notice')
+  const stars=intervals.map(([start])=>{
+    const star=document.createElement('button')
+    star.type='button'
+    star.className='privacy-star'
+    star.textContent='*'
+    star.setAttribute('aria-label',format(start)+' '+privacyText)
+    const show=()=>{
+      clearTimeout(hideTimer)
+      hint.classList.add('privacy-hint')
+      hint.lastElementChild.textContent=privacyText
+      showHint(star.offsetLeft)
+    }
+    star.onpointerenter=e=>{if(e.pointerType!=='touch')show()}
+    star.onpointerleave=e=>{if(e.pointerType!=='touch')hide()}
+    star.onfocus=show
+    star.onblur=hide
+    star.onclick=()=>{show();hideTimer=setTimeout(hide,3200)}
+    return star
+  })
+  if(stars.length){
+    badge.textContent=privacyText
+    const row=document.createElement('div')
+    row.className='privacy-stars'
+    row.append(...stars)
+    elem('.rail').before(row)
+    const note=document.createElement('p')
+    note.className='privacy-note'
+    note.textContent='* '+privacyNote
+    root.append(note)
+  }
   const entries=clips.map(m=>{
     const mark=document.createElement('button')
     const row=document.createElement('button')
@@ -228,6 +266,17 @@ function createPlayer(project,lang,format){
     slider.max=duration
     const w=marks.clientWidth
     if(!w)return
+    // Share a touch target for nearby starts without joining gaps in playback.
+    const spacing=matchMedia('(pointer:coarse)').matches?24:12
+    let previousX=-Infinity
+    stars.forEach((star,i)=>{
+      const x=intervals[i][0]/duration*w
+      star.hidden=x-previousX<spacing
+      if(!star.hidden){
+        star.style.left=x+'px'
+        previousX=x
+      }
+    })
     entries.forEach(({mark,m},i)=>{
       const x=m.start/duration*w
       const left=i===0?0:(entries[i-1].m.start+m.start)/(2*duration)*w

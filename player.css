@@ -41,6 +41,15 @@ dialog::backdrop{background:rgba(0,0,0,.9)}
 .hint span,.hint strong{display:block;padding:5px 9px 6px;font:12px monospace}
 .hint strong{padding-top:0;font:500 13px/1.16 Onest,sans-serif}
 .hint strong:empty{display:none}
+.privacy-stars{position:relative;height:24px}
+#player .privacy-star{position:absolute;transform:translateX(-50%);width:24px;height:24px;padding:6px 0 0;font:500 20px/1 Onest,sans-serif;color:var(--dim)}
+@media(pointer:fine){#player .privacy-star{width:12px}}
+#player .privacy-star:is(:hover,:focus-visible){color:var(--fg)}
+.hint.privacy-hint{bottom:calc(100% + 28px)}
+.privacy-hint div,.privacy-hint span{display:none}
+.privacy-hint strong{padding:8px 10px;line-height:1.35}
+.privacy-note{margin:0;padding:0 16px 12px;font-size:13px;line-height:1.4;color:var(--dim)}
+#player:fullscreen .privacy-note{display:none}
 .remote .hint{display:none!important}
 .keys{gap:8px;min-height:46px;padding-block:2px 7px}
 .keys button,.keys select{height:40px;min-width:38px}
