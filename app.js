@@ -16,12 +16,12 @@ const copy = {
     introBio:'В видеопроизводстве с 2019 года.',
     bio:'В 2024 году окончил Санкт-Петербургский государственный институт кино и телевидения. Изучал радиотехнику по профилю «Аудиовизуальная техника».',
     studioBio:'С сентября 2024 по октябрь 2026 года работал оператором и режиссёром прямых трансляций в петербургской видеостудии Teplica.',
-    currentBio:'Сейчас живу в Белграде. Рассматриваю постоянную и проектную работу.',
+    currentBio:'Сейчас живу в Белграде.',
     hours:'часов студийных съёмок и прямых эфиров',tenure:'2 года',years:'работы в Teplica Studio',
     experience:'Мой опыт',broadcasts:'Прямые трансляции',
     practice:{
       live:[
-        {brands:'В студии Teplica я проводил эфиры для этих компаний'},
+        {brands:'Трансляции в Teplica для'},
         'Под каждый эфир сам собираю проект в vMix. Подключаю камеры и удалённых спикеров, настраиваю графику и титры. В эфире переключаю планы, слежу за звуком, записью и выдачей сигнала.',
         'Работал с Blackmagic ATEM и Zoom. Использую NDI, SRT и RTMP. С OBS Studio и Resolume знаком на базовом уровне.',
         ['На своём ', 'YouTube-канале', ' записываю уроки по vMix.']
@@ -51,12 +51,12 @@ const copy = {
     introBio:'I’ve worked in video production since 2019.',
     bio:'In 2024, I graduated from the Saint Petersburg State Institute of Film and Television with a degree in radio engineering, specialising in audiovisual technology.',
     studioBio:'From September 2024 to October 2026, I worked as a camera operator and live broadcast director at Teplica Studio in Saint Petersburg.',
-    currentBio:'I’m now based in Belgrade and open to full-time roles and freelance projects.',
+    currentBio:'I’m now based in Belgrade.',
     hours:'hours on studio shoots and live broadcasts',tenure:'2 years',years:'at Teplica Studio',
     experience:'My experience',broadcasts:'Live broadcasts',
     practice:{
       live:[
-        {brands:'At Teplica Studio, I ran live broadcasts for these companies'},
+        {brands:'Live broadcasts at Teplica for'},
         'I build a vMix project for each broadcast, connect the cameras and remote guests, and set up graphics and titles. Once we’re live, I switch between shots and monitor the audio, recording and outgoing feed.',
         'I’ve worked with Blackmagic ATEM switchers and Zoom. I use NDI, SRT and RTMP and have basic experience with OBS Studio and Resolume.',
         ['I share vMix tutorials on my ', 'YouTube channel', '.']
@@ -86,12 +86,12 @@ const copy = {
     introBio:'Video produkcijom se bavim od 2019. godine.',
     bio:'Diplomirao sam 2024. na Državnom institutu za film i televiziju u Sankt Peterburgu, na smeru Radiotehnika, usmerenje Audiovizuelna tehnika.',
     studioBio:'Od septembra 2024. do oktobra 2026. radio sam kao snimatelj i reditelj prenosa uživo u studiju Teplica u Sankt Peterburgu.',
-    currentBio:'Sada živim u Beogradu. Otvoren sam za stalni posao i rad na projektima.',
+    currentBio:'Sada živim u Beogradu.',
     hours:'sati studijskih snimanja i prenosa uživo',tenure:'2 godine',years:'rada u studiju Teplica',
     experience:'Moje iskustvo',broadcasts:'Prenosi uživo',
     practice:{
       live:[
-        {brands:'U studiju Teplica realizovao sam prenose uživo za ove kompanije'},
+        {brands:'Prenosi uživo iz studija Teplica za'},
         'Za svaki prenos samostalno pripremam projekat u programu vMix. Povezujem kamere, uključujem sagovornike na daljinu i pripremam grafiku i potpise. Tokom prenosa biram kadrove, pratim zvuk, snimanje i izlazni signal.',
         'Radio sam sa video-mikserima Blackmagic ATEM i aplikacijom Zoom. Koristim NDI, SRT i RTMP. Poznajem osnove rada u programima OBS Studio i Resolume.',
         ['Na svom ', 'YouTube kanalu', ' objavljujem lekcije o radu u programu vMix.']

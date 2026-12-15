@@ -323,10 +323,14 @@ function createPlayer(project,lang,format){
     mark.setAttribute('aria-label',time+' '+m.title[lang])
     mark.innerHTML='<i></i>'
     row.className='chapter'
-    row.innerHTML='<img alt="" width="384" height="216" src="'+m.preview+'"><span class="timing"></span><span class="chapter-text"><strong></strong><small></small></span>'
+    row.innerHTML='<img alt="" width="384" height="216" src="'+m.preview+'"><span class="timing"></span><span class="chapter-text"><strong></strong></span>'
     row.children[1].textContent=time
     row.querySelector('strong').textContent=m.title[lang]
-    row.querySelector('small').textContent=m.description[lang]
+    if(m.description?.[lang]){
+      const note=document.createElement('small')
+      note.textContent=m.description[lang]
+      row.querySelector('.chapter-text').append(note)
+    }
     const show=()=>preview(m.start/duration*marks.clientWidth,m.start,m)
     mark.onfocus=show
     mark.onblur=hide
