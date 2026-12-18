@@ -20,7 +20,7 @@ dialog:has(.remote) .dialog-head{position:static}
 #summary{margin:8px 0 20px;max-width:78ch;color:#ddd;font-size:15px;line-height:1.5;text-wrap:pretty}
 #external{border-top:1px solid var(--line);margin-top:16px;padding-top:8px;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:#ccc}
 #external>*{display:flex;align-items:center;min-height:44px;gap:4px}
-#external button{margin-right:auto;text-decoration:underline;text-underline-offset:4px}
+#external span{text-decoration:underline;text-underline-offset:4px}
 #external>*:hover{color:white}
 
 #player{background:var(--bg);position:relative;width:100%;color:white}

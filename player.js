@@ -102,7 +102,7 @@ function createPlayer(project,lang,format){
     <div class="status" role="status" aria-live="polite" hidden></div>
     <button class="retry" type="button" hidden>${retryLabel}</button>`
   const screen=elem('.screen'),slider=elem('.seek'),marks=elem('.marks'),hint=elem('.hint'),toggle=elem('.toggle')
-  const chapterBox=byId('chapters'),restart=byId('full'),backup=byId('backup')
+  const chapterBox=byId('chapters'),external=byId('external'),youtubeLink=byId('youtube')
   const stage=elem('.stage'),rail=elem('.rail'),buffer=elem('.buffer'),clock=elem('.clock')
   const levelControl=elem('.volume')
   const sprite=new Image()
@@ -491,8 +491,6 @@ function createPlayer(project,lang,format){
     status(code?network:unavailable)
     if(code){
       elem('.status').dataset.code=String(code)
-      backup.href='https://youtu.be/'+youtube
-      backup.hidden=false
     }
     enable(false)
     elem('.retry').hidden=false
@@ -540,13 +538,17 @@ function createPlayer(project,lang,format){
     hide()
   }
   function enable(ok){
-    for(const el of [restart,slider,toggle,levelControl,elem('.mute'),elem('.rate')])el.disabled=!ok
+    for(const el of [slider,toggle,levelControl,elem('.mute'),elem('.rate')])el.disabled=!ok
     elem('.expand').disabled=!ok&&!expanded()
     for(const {mark,row} of entries)mark.disabled=row.disabled=!ok
   }
-  restart.onclick=()=>{
-    to(0,true)
-    revealScreen()
+  external.hidden=!youtube
+  if(youtube)youtubeLink.href='https://www.youtube.com/watch?v='+youtube
+  else youtubeLink.removeAttribute('href')
+  // Do not leave the same recording playing behind the new tab.
+  youtubeLink.onclick=()=>{
+    if(video)video.pause()
+    else if(ready)remote.pauseVideo()
   }
   elem('.retry').onclick=()=>load(false,aligned?last:0)
   async function load(yt,offset=0,resume=false){
@@ -558,8 +560,6 @@ function createPlayer(project,lang,format){
     duration=project.duration
     setAligned(!yt||matched)
     layout()
-    backup.hidden=true
-    backup.removeAttribute('href')
     root.classList.toggle('remote',online)
     root.classList.toggle('has-privacy',!!intervals.length)
     screen.classList.remove('started')
@@ -714,6 +714,6 @@ function createPlayer(project,lang,format){
     clear()
     root.replaceChildren()
     chapterBox.replaceChildren()
-    restart.onclick=root.onfullscreenchange=null
+    youtubeLink.onclick=root.onfullscreenchange=null
   }}
 }
