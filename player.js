@@ -488,6 +488,10 @@ function createPlayer(project,lang,format){
   }
   function unavailableMedia(code){
     clear()
+    const still=new Image()
+    still.alt=''
+    still.src=project.poster
+    screen.append(still)
     status(code?network:unavailable)
     if(code){
       elem('.status').dataset.code=String(code)

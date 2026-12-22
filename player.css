@@ -5,6 +5,7 @@ dialog{
   overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent;
   scroll-padding-top:48px;overflow-wrap:anywhere
 }
+dialog:focus{outline:none}
 dialog[open]{animation:rise .3s var(--ease)}
 dialog::backdrop{background:rgb(0 0 0/.82);backdrop-filter:blur(4px)}
 .dialog-head,.project-name,#external,.keys{display:flex;align-items:center;gap:16px}
@@ -26,7 +27,8 @@ dialog:has(.remote) .dialog-head{position:static}
 #player{background:var(--bg);position:relative;width:100%;color:white}
 .stage{position:relative}
 .screen{background:#000;position:relative;display:grid;place-items:center;aspect-ratio:16/9;width:100%;overflow:hidden}
-.screen video,.screen iframe{width:100%;height:100%;position:absolute;inset:0;border:none;object-fit:contain;cursor:pointer}
+.screen video,.screen iframe,.screen img{width:100%;height:100%;position:absolute;inset:0;border:none;object-fit:contain;cursor:pointer}
+.screen img{cursor:default}
 .screen .start{position:absolute;background:rgb(13 13 13/.68);width:60px;height:60px;border-color:#fffa}
 .screen .start:hover{background:white;color:var(--bg)}
 .screen.started .start{display:none}

@@ -127,7 +127,7 @@ const copy = {
 }
 const savedKey='portfolio-language'
 let language=(navigator.languages||[navigator.language]).map(tag=>tag.split('-')[0].toLowerCase())
-  .find(code=>Object.hasOwn(copy,code))||'ru'
+  .find(code=>Object.hasOwn(copy,code))||'en'
 try {
   const saved=localStorage.getItem(savedKey)
   if(Object.hasOwn(copy,saved))language=saved
@@ -511,10 +511,17 @@ function openProject(p,trigger){
   $('#summary').textContent=p.description[language]
   player?.destroy()
   dialog.showModal()
+  // Focus on the close button would turn the first Space into closing the project.
+  dialog.focus()
   dialog.scrollTop=0
   player=createPlayer(p,language,time)
 }
 $('#dismiss').onclick=()=>dialog.close()
+document.addEventListener('keydown',e=>{
+  if(!dialog.open||e.key!==' '||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('button,a,select'))return
+  e.preventDefault()
+  if(!e.repeat)$('#player .toggle')?.click()
+})
 dialog.onclick=e=>{
   if(e.target!==dialog)return
   const b=dialog.getBoundingClientRect()
