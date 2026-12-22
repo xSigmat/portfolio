@@ -12,6 +12,11 @@ dialog::backdrop{background:rgb(0 0 0/.82);backdrop-filter:blur(4px)}
 .dialog-head,.project-name{justify-content:space-between}
 .dialog-head{position:sticky;top:0;background:var(--surface);z-index:6;min-height:48px;font-size:15px;padding:0 calc(var(--inset) - 12px) 0 var(--inset)}
 dialog:has(.remote) .dialog-head{position:static}
+#meta{margin-right:auto}
+#share{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border-radius:8px;font-size:14px;color:#ccc;white-space:nowrap}
+#share svg{width:18px;height:18px}
+#share:is(:hover,.done){color:var(--fg)}
+#share:focus-visible{outline-offset:-4px}
 #dismiss{width:44px;height:44px;flex:none;border-radius:8px}
 #dismiss:focus-visible{outline-offset:-4px}
 .info{padding:20px var(--inset)}
@@ -145,7 +150,8 @@ dialog:has(.theater)>:not(#player){display:none}
 @media(max-width:680px),(max-height:520px){
   dialog{--inset:16px;width:100%;border:0;border-radius:0;max-height:100dvh}
   .info{padding-block:16px}
-  .dialog-head{padding:0 6px 0 16px}
+  .dialog-head{padding:0 6px 0 16px;gap:4px}
+  #share:not(.done) span{display:none}
   .screen .start{width:48px;height:48px}
   .screen .skip{bottom:8px;right:8px;font-size:13px}
   .keys{gap:4px}

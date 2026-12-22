@@ -5,7 +5,7 @@ const projects = JSON.parse($('#data').textContent)
 const videoBase = typeof window.PORTFOLIO_VIDEO_BASE === 'string'
   ? (window.PORTFOLIO_VIDEO_BASE.trim() ? window.PORTFOLIO_VIDEO_BASE.trim().replace(/\/?$/, '/') : '') : null
 const localPreviews=videoBase===null||window.PORTFOLIO_PAGES_PREVIEWS===true
-const mediaUrl = path => localPreviews ? path : videoBase ? videoBase + path : ''
+const mediaUrl = path => localPreviews ? asset(path) : videoBase ? videoBase + path : ''
 const copy = {
   ru: {
     language:'Язык',filters:'К фильтрам',
@@ -44,7 +44,7 @@ const copy = {
       ]
     },
     available:'Открыт к постоянной работе и отдельным проектам.',
-    up:'Наверх',prev:'Предыдущий проект',next:'Следующий проект',close:'Закрыть',youtube:'Открыть на YouTube',play:'Смотреть'
+    share:'Скопировать ссылку',copied:'Ссылка скопирована',up:'Наверх',prev:'Предыдущий проект',next:'Следующий проект',close:'Закрыть',youtube:'Открыть на YouTube',play:'Смотреть'
   },
   en: {
     language:'Language',filters:'Back to filters',
@@ -83,7 +83,7 @@ const copy = {
       ]
     },
     available:'Available for full-time roles and freelance projects.',
-    up:'Back to top',prev:'Previous project',next:'Next project',close:'Close',youtube:'Open on YouTube',play:'Watch'
+    share:'Copy link',copied:'Link copied',up:'Back to top',prev:'Previous project',next:'Next project',close:'Close',youtube:'Open on YouTube',play:'Watch'
   },
   sr: {
     language:'Jezik',filters:'Nazad na filtere',
@@ -122,7 +122,7 @@ const copy = {
       ]
     },
     available:'Otvoren sam za stalni posao i angažovanje na projektima.',
-    up:'Na vrh',prev:'Prethodni projekat',next:'Sledeći projekat',close:'Zatvori',youtube:'Otvori na YouTube-u',play:'Pogledaj'
+    share:'Kopiraj link',copied:'Link je kopiran',up:'Na vrh',prev:'Prethodni projekat',next:'Sledeći projekat',close:'Zatvori',youtube:'Otvori na YouTube-u',play:'Pogledaj'
   }
 }
 const savedKey='portfolio-language'
@@ -132,6 +132,34 @@ try {
   const saved=localStorage.getItem(savedKey)
   if(Object.hasOwn(copy,saved))language=saved
 } catch {}
+// A language page always opens in its own language.
+const pageLanguage=document.documentElement.dataset.lang
+if(Object.hasOwn(copy,pageLanguage||''))language=pageLanguage
+function setUrl(change){
+  if(location.protocol==='file:')return
+  const url=new URL(location.href)
+  change(url)
+  history.replaceState(null,'',url)
+}
+// Anonymous visit counter: no cookies, the server stores no addresses. ?nostats=1 excludes this browser.
+const statsUrl=videoBase?videoBase+'event':''
+const statsKey='portfolio-no-stats'
+let statsOff=navigator.webdriver===true
+try {
+  const choice=new URL(location.href).searchParams.get('nostats')
+  if(choice==='1')localStorage.setItem(statsKey,'1')
+  if(choice==='0')localStorage.removeItem(statsKey)
+  if(localStorage.getItem(statsKey))statsOff=true
+  if(choice!==null){
+    setUrl(url=>url.searchParams.delete('nostats'))
+    alert(choice==='1'?'Визиты из этого браузера больше не учитываются.':'Визиты из этого браузера снова учитываются.')
+  }
+} catch {}
+const visitId=[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(16).padStart(2,'0')).join('')
+function track(e,detail={}){
+  if(!statsUrl||statsOff)return
+  try{navigator.sendBeacon(statsUrl,JSON.stringify({v:visitId,e,...detail}))}catch{}
+}
 let t,category='all',index=0,player
 const project=id=>projects.find(p=>p.id===id)
 const film=project('film')
@@ -158,7 +186,8 @@ for(const button of all('#lang button')){
     const unchanged=button.lang.startsWith(language)
     language=button.lang.slice(0,2)
     try { localStorage.setItem(savedKey,language) } catch {}
-    if(!unchanged)render()
+    if(!unchanged){render();track('lang',{k:language})}
+    setUrl(url=>{url.pathname=new URL(language+'/',siteRoot).pathname})
   }
 }
 const mobile=matchMedia('(max-width:680px)')
@@ -178,7 +207,7 @@ function feature(step=0){
     img.width=1280
     img.height=720
     img.loading='lazy'
-    img.src='media/'+file+'.webp'
+    img.src=asset('media/'+file+'.webp')
     img.alt=''
     const caption=document.createElement('span')
     caption.textContent=p.title[language]
@@ -224,7 +253,7 @@ function filmGallery(){
   const stills=$('.stills')
   const assign=(img,i)=>{
     img.alt=t.stills[arrangement[i]]
-    img.src='media/film-'+frames[arrangement[i]]+'.webp'
+    img.src=asset('media/film-'+frames[arrangement[i]]+'.webp')
     if(i) img.parentElement.setAttribute('aria-label',t.enlarge+' · '+img.alt)
     else $('#cinema-frame').setAttribute('aria-label',t.watch+' · '+img.alt)
   }
@@ -268,7 +297,7 @@ function selectExperience(active){
   })
 }
 tabs.forEach((tab,i)=>{
-  tab.onclick=()=>selectExperience(i)
+  tab.onclick=()=>{selectExperience(i);track('tab',{k:tab.id.slice(4)})}
   tab.onkeydown=event=>{
     const n=tabs.length
     const arrows=stackedTabs.matches?{ArrowUp:-1,ArrowDown:1}:{ArrowLeft:-1,ArrowRight:1}
@@ -330,11 +359,12 @@ function render(){
     el.onclick=()=>{
       if(category===key)return
       category=key
-      const url=new URL(location.href)
-      if(key==='all')url.searchParams.delete('category')
-      else url.searchParams.set('category',key)
-      if(url.hash)url.hash='works'
-      if(location.protocol!=='file:')history.replaceState(null,'',url)
+      setUrl(url=>{
+        if(key==='all')url.searchParams.delete('category')
+        else url.searchParams.set('category',key)
+        if(url.hash)url.hash='works'
+      })
+      track('filter',{k:key})
       gallery()
     }
     return el
@@ -382,7 +412,7 @@ const covers=new IntersectionObserver(entries=>{
     const p=project(target.dataset.id)
     img.width=p.size[0]
     img.height=p.size[1]
-    img.src=p.poster
+    img.src=asset(p.poster)
     target.querySelector('.picture').prepend(img)
     covers.unobserve(target)
   }
@@ -515,6 +545,19 @@ function openProject(p,trigger){
   dialog.focus()
   dialog.scrollTop=0
   player=createPlayer(p,language,time)
+  setUrl(url=>url.searchParams.set('work',p.id))
+  const share=$('#share'),label=share.querySelector('span')
+  share.classList.remove('done')
+  label.textContent=t.share
+  share.onclick=async()=>{
+    const url=new URL(language+'/',siteRoot)
+    url.searchParams.set('work',p.id)
+    try{await navigator.clipboard.writeText(url.href)}catch{return}
+    share.classList.add('done')
+    label.textContent=t.copied
+    track('link',{k:'share',id:p.id})
+  }
+  track('open',{id:p.id})
 }
 $('#dismiss').onclick=()=>dialog.close()
 document.addEventListener('keydown',e=>{
@@ -531,6 +574,7 @@ dialog.onclose=()=>{
   if(dialog.open)return
   player?.destroy()
   player=null
+  setUrl(url=>url.searchParams.delete('work'))
   // A rotation can replace the slide while the native dialog holds focus.
   if(opener?.matches('.shot,#feature-title')&&(!opener.isConnected||!opener.getClientRects().length))
     opener=$('.shot[data-project="'+shots[index][0]+'"]')||$('.shot')
@@ -539,6 +583,39 @@ dialog.onclose=()=>{
 }
 render()
 // Only now does native lazy loading see the full height of the gallery.
-for(const img of all('img[data-src]'))img.src=img.dataset.src
+for(const img of all('img[data-src]'))img.src=asset(img.dataset.src)
 for(const el of all('.intro,.feature,.section-top,.film-heading,#cinema-frame,.painting,.about-copy,.contact-line'))
   enter(el)
+
+let visibleFrom=document.hidden?0:performance.now(),visibleTime=0
+{
+  const query=new URL(location.href).searchParams
+  let ref=''
+  try{ref=new URL(document.referrer).hostname}catch{}
+  let tz=''
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{}
+  track('visit',{lang:language,ref:ref===location.hostname?'':ref,src:query.get('utm_source')||query.get('from')||'',tz})
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){visibleFrom=performance.now();return}
+  visibleTime+=performance.now()-visibleFrom
+  player?.report()
+  track('time',{s:Math.round(visibleTime/1000)})
+})
+const linkName=a=>a.id==='youtube'?'video':a.classList.contains('channel')?'channel':
+  {'t.me':'telegram','youtube.com':'youtube','www.instagram.com':'instagram'}[a.hostname]
+document.addEventListener('click',e=>{
+  const a=e.target.closest?.('a[target=_blank]'),k=a&&linkName(a)
+  if(k)track('link',{k})
+})
+const sections=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting)continue
+    sections.unobserve(target)
+    track('section',{k:target.id})
+  }
+},{rootMargin:'0px 0px -35%'})
+for(const el of all('#about,#works,#cinema,#contact'))sections.observe(el)
+// ?work=ID opens a single project straight away.
+const linked=project(new URL(location.href).searchParams.get('work'))
+if(linked)openProject(linked,$('.card[data-id="'+linked.id+'"]'))

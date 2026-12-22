@@ -1,3 +1,6 @@
+// Language pages live one level deeper, and the address changes without a reload.
+const siteRoot=new URL(document.documentElement.dataset.root||'./',document.baseURI)
+const asset=path=>path?new URL(path,siteRoot).href:''
 // Health is only a hint for remote hover previews. Playback tests the actual MP4.
 const hybridBase=typeof window.PORTFOLIO_VIDEO_BASE==='string'
   ? (window.PORTFOLIO_VIDEO_BASE.trim()?window.PORTFOLIO_VIDEO_BASE.trim().replace(/\/?$/,'/'):'') : null
@@ -17,7 +20,7 @@ function videoServerAvailable(){
   return healthPending
 }
 window.portfolioVideoServerAvailable=videoServerAvailable
-const videoServerPath=path=>hybridBase===null?path:hybridBase?hybridBase+path:''
+const videoServerPath=path=>hybridBase===null?asset(path):hybridBase?hybridBase+path:''
 let apiReady
 function loadIFrameAPI(){
   if(window.YT?.Player) return Promise.resolve(window.YT)
@@ -53,6 +56,8 @@ function createPlayer(project,lang,format){
     sr:['Pusti','Pauza','Zvuk','Jačina zvuka','Premotavanje','Ceo ekran','Brzina','Izađi iz celog ekrana','Izdvojeni trenuci','Pokušaj ponovo','Učitavanje snimka…','Video nije moguće učitati. Pokušajte da ga otvorite na YouTube-u.']
   }[lang]
   const unavailable={ru:'Видео временно недоступно. Попробуйте позже.',en:'Video temporarily unavailable. Please try again later.',sr:'Video trenutno nije dostupan. Pokušajte kasnije.'}[lang]
+  // Short works are stored next to the page and do not depend on the video server.
+  const source=project.hosted?asset(project.video):videoServerPath(project.video)
   const root=document.getElementById('player')
   const elem=q=>root.querySelector(q)
   const byId=id=>document.getElementById(id)
@@ -107,7 +112,7 @@ function createPlayer(project,lang,format){
   const levelControl=elem('.volume')
   const sprite=new Image()
   sprite.fetchPriority='low'
-  sprite.src=project.sprite
+  sprite.src=asset(project.sprite)
   let frame,idleTimer
   let duration=project.duration,video,remote,ready=false,online=false,drag=false,disposed=false
   let requestedTime=null,requestedPlay=false
@@ -252,7 +257,7 @@ function createPlayer(project,lang,format){
     const cell=Math.min(project.tiles-1,Math.floor(t/duration*project.tiles))
     const rows=project.tiles/10
     const still=m&&(!sprite.naturalWidth||Math.abs(t-m.previewTime)<Math.abs(t-(cell+.5)*duration/project.tiles))
-    image.style.backgroundImage='url("'+(still?m.preview:sprite.src)+'")'
+    image.style.backgroundImage='url("'+(still?asset(m.preview):sprite.src)+'")'
     image.style.backgroundSize=still?'contain':'1000% '+rows*100+'%'
     image.style.backgroundPosition=still?'center':(cell%10)*100/9+'% '+Math.floor(cell/10)*100/(rows-1)+'%'
     image.firstElementChild.textContent=format(t)
@@ -323,7 +328,7 @@ function createPlayer(project,lang,format){
     mark.setAttribute('aria-label',time+' '+m.title[lang])
     mark.innerHTML='<i></i>'
     row.className='chapter'
-    row.innerHTML='<img alt="" width="384" height="216" src="'+m.preview+'"><span class="timing"></span><span class="chapter-text"><strong></strong></span>'
+    row.innerHTML='<img alt="" width="384" height="216" src="'+asset(m.preview)+'"><span class="timing"></span><span class="chapter-text"><strong></strong></span>'
     row.children[1].textContent=time
     row.querySelector('strong').textContent=m.title[lang]
     if(m.description?.[lang]){
@@ -490,7 +495,8 @@ function createPlayer(project,lang,format){
     clear()
     const still=new Image()
     still.alt=''
-    still.src=project.poster
+    still.src=asset(project.poster)
+    window.track?.('fail',{id:project.id})
     screen.append(still)
     status(code?network:unavailable)
     if(code){
@@ -573,7 +579,7 @@ function createPlayer(project,lang,format){
     enable(false)
     update()
     if(!yt){
-      if(!project.localVideo||!videoServerPath(project.video))return localError()
+      if(!project.localVideo||!source)return localError()
       enable(true)
       for(const option of elem('.rate').options)option.hidden=false
       video=document.createElement('video')
@@ -581,9 +587,9 @@ function createPlayer(project,lang,format){
       v.playsInline=true
       v.muted=desiredMuted||!level
       if(level!==1)v.volume=level
-      if(offset===0)v.poster=project.openingPoster
+      if(offset===0)v.poster=asset(project.openingPoster)
       v.preload='metadata'
-      v.src=videoServerPath(project.video)
+      v.src=source
       screen.append(v)
       screen.insertAdjacentHTML('beforeend','<button class="circle start" aria-label="'+play+'">'+glyph('play')+'</button>')
       if(project.introEnd){
@@ -709,8 +715,23 @@ function createPlayer(project,lang,format){
         }})
     }catch{if(key===version)remoteError('network',key)}
   }
+  // Seconds actually played, not the position reached by seeking.
+  let watched=0,reached=0,reported=0
+  const meter=setInterval(()=>{
+    const playing=video?!video.paused&&!video.seeking&&video.readyState>2:ready&&remote.getPlayerState()===1
+    if(!playing)return
+    if(!watched++)window.track?.('play',{id:project.id})
+    reached=Math.max(reached,Math.min(100,Math.round(100*now()/duration)))
+  },1000)
+  function report(){
+    if(watched===reported)return
+    reported=watched
+    window.track?.('watch',{id:project.id,s:watched,p:reached})
+  }
   load(false)
-  return {destroy(){
+  return {report,destroy(){
+    clearInterval(meter)
+    report()
     disposed=true
     dialog.removeEventListener('cancel',cancelTheater)
     root.classList.remove('theater')
